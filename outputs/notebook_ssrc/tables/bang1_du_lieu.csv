@@ -1,0 +1,12 @@
+﻿tap,camera,khung_canh,anh,motorcycle,car,bus,truck
+test,Night cam_05,S04,488,714,52,0,57
+test,SOICT cam_04,S04,208,1610,109,18,28
+test,SOICT cam_09,S09,1000,28385,5873,580,17
+test,SOICT cam_10,S10,500,11422,2158,176,835
+train,Night cam_03,S01,597,738,2140,691,708
+train,SOICT cam_01,S01,271,888,483,144,1053
+train,SOICT cam_02,S01,200,427,769,353,296
+train,SOICT cam_06,S06,200,1107,214,61,463
+train,Vietnam Vehicles v10,-,4404,3336,265,253,1859
+val,Night cam_08,S07,300,3299,386,57,79
+val,SOICT cam_07,S07,1000,5852,1654,447,1913

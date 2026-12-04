@@ -1,0 +1,51 @@
+﻿chỉ số,notebook,bài nộp,khớp
+"Chọn (WiSE 0,7) | test mAP50",0.7721,0.7721,True
+"Chọn (WiSE 0,7) | test mAP50-95",0.4226,0.4226,True
+"Chọn (WiSE 0,7) | aerial mAP50",0.4355,0.4355,True
+"Chọn (WiSE 0,7) | aerial mAP50-95",0.2064,0.2064,True
+Cơ sở | test mAP50,0.7114,0.7114,True
+Cơ sở | test mAP50-95,0.3859,0.3859,True
+Cơ sở | aerial mAP50,0.4422,0.4422,True
+Cơ sở | aerial mAP50-95,0.2095,0.2095,True
+CW | test mAP50,0.7431,0.7431,True
+CW | test mAP50-95,0.4117,0.4117,True
+CW | aerial mAP50,0.4134,0.4134,True
+CW | aerial mAP50-95,0.1969,0.1969,True
+Cơ sở + COCO | test mAP50,0.7611,0.7611,True
+Cơ sở + COCO | test mAP50-95,0.4174,0.4174,True
+Cơ sở + COCO | aerial mAP50,0.553,0.553,True
+Cơ sở + COCO | aerial mAP50-95,0.3052,0.3052,True
+Faster R-CNN | test mAP50,0.7426,0.7426,True
+Faster R-CNN | test mAP50-95,0.4024,0.4024,True
+Faster R-CNN | aerial mAP50,0.4312,0.4312,True
+Faster R-CNN | aerial mAP50-95,0.2255,0.2255,True
+"Chọn (WiSE 0,7) | AP50 motorcycle",0.8378,0.8378,True
+"Chọn (WiSE 0,7) | AP50 car",0.8852,0.8852,True
+"Chọn (WiSE 0,7) | AP50 bus",0.6933,0.6933,True
+"Chọn (WiSE 0,7) | AP50 truck",0.6723,0.6723,True
+Faster R-CNN | AP50 motorcycle,0.8643,0.8643,True
+Faster R-CNN | AP50 car,0.8999,0.8999,True
+Faster R-CNN | AP50 bus,0.6531,0.6531,True
+Faster R-CNN | AP50 truck,0.5531,0.5531,True
+Cơ sở | AP50 motorcycle,0.8127,0.8127,True
+Cơ sở | AP50 car,0.8629,0.8629,True
+Cơ sở | AP50 bus,0.5765,0.5765,True
+Cơ sở | AP50 truck,0.5937,0.5937,True
+motorcycle | TP,31664.0,31664.0,True
+motorcycle | FP,5555.0,5555.0,True
+motorcycle | FN,10467.0,10467.0,True
+car | TP,6239.0,6239.0,True
+car | FP,820.0,820.0,True
+car | FN,1953.0,1953.0,True
+bus | TP,473.0,473.0,True
+bus | FP,250.0,250.0,True
+bus | FN,301.0,301.0,True
+truck | TP,601.0,601.0,True
+truck | FP,602.0,602.0,True
+truck | FN,336.0,336.0,True
+bootstrap test wise_v5sc_baseline_a0.7-frcnn,2.9536,2.95,True
+bootstrap test wise_v5sc_baseline_a0.7-v5sc_baseline,6.0704,6.07,True
+bootstrap test v5sc_baseline_coco2k-v5sc_baseline,4.9644,4.96,True
+bootstrap aerial v5sc_baseline_coco2k-v5sc_baseline,11.0828,11.08,True
+số ảnh,9168.0,9168.0,True
+số hộp,81969.0,81969.0,True

@@ -1,0 +1,464 @@
+{
+  "ckpt": "weights/wise_v5sc/v5sc_baseline_a0.7.pt",
+  "test": "V5_scene test (2196 anh: SOICT24 ngay cam_09, cam_10, cam_04 + SOICT night cam_05)",
+  "imgsz": 960,
+  "conf": 0.25,
+  "iou_nms": 0.7,
+  "iou_match": 0.5,
+  "half": true,
+  "per_class": {
+    "motorcycle": {
+      "tp": 31664,
+      "fp": 5555,
+      "fn": 10467,
+      "precision": 0.8507482737311588,
+      "recall": 0.7515606085780067
+    },
+    "car": {
+      "tp": 6239,
+      "fp": 820,
+      "fn": 1953,
+      "precision": 0.8838362374273977,
+      "recall": 0.7615966796875
+    },
+    "bus": {
+      "tp": 473,
+      "fp": 250,
+      "fn": 301,
+      "precision": 0.6542185338865837,
+      "recall": 0.6111111111111112
+    },
+    "truck": {
+      "tp": 601,
+      "fp": 602,
+      "fn": 336,
+      "precision": 0.4995843724023275,
+      "recall": 0.6414087513340448
+    }
+  },
+  "per_size": {
+    "small": {
+      "tp": {
+        "motorcycle": 2861,
+        "car": 34,
+        "bus": 0,
+        "truck": 0
+      },
+      "fp": {
+        "motorcycle": 893,
+        "car": 11,
+        "bus": 0,
+        "truck": 0
+      },
+      "fn": {
+        "motorcycle": 4990,
+        "car": 374,
+        "bus": 6,
+        "truck": 0
+      }
+    },
+    "medium": {
+      "tp": {
+        "motorcycle": 27810,
+        "car": 4269,
+        "bus": 198,
+        "truck": 281
+      },
+      "fp": {
+        "motorcycle": 4300,
+        "car": 513,
+        "bus": 46,
+        "truck": 77
+      },
+      "fn": {
+        "motorcycle": 5432,
+        "car": 1363,
+        "bus": 237,
+        "truck": 268
+      }
+    },
+    "large": {
+      "tp": {
+        "motorcycle": 993,
+        "car": 1936,
+        "bus": 275,
+        "truck": 320
+      },
+      "fp": {
+        "motorcycle": 293,
+        "car": 116,
+        "bus": 115,
+        "truck": 373
+      },
+      "fn": {
+        "motorcycle": 45,
+        "car": 216,
+        "bus": 58,
+        "truck": 68
+      }
+    }
+  },
+  "per_daynight": {
+    "day": {
+      "tp": {
+        "motorcycle": 31162,
+        "car": 6194,
+        "bus": 473,
+        "truck": 578
+      },
+      "fp": {
+        "motorcycle": 5462,
+        "car": 622,
+        "bus": 102,
+        "truck": 447
+      },
+      "fn": {
+        "motorcycle": 10255,
+        "car": 1946,
+        "bus": 301,
+        "truck": 302
+      }
+    },
+    "night": {
+      "tp": {
+        "motorcycle": 502,
+        "car": 45,
+        "bus": 0,
+        "truck": 23
+      },
+      "fp": {
+        "motorcycle": 24,
+        "car": 18,
+        "bus": 59,
+        "truck": 3
+      },
+      "fn": {
+        "motorcycle": 212,
+        "car": 7,
+        "bus": 0,
+        "truck": 34
+      }
+    }
+  },
+  "confusion_matrix": {
+    "rows_pred": [
+      "motor",
+      "car",
+      "bus",
+      "truck",
+      "bg"
+    ],
+    "cols_gt": [
+      "motor",
+      "car",
+      "bus",
+      "truck",
+      "bg"
+    ],
+    "matrix": [
+      [
+        31664,
+        62,
+        0,
+        7,
+        5486
+      ],
+      [
+        40,
+        6239,
+        95,
+        45,
+        640
+      ],
+      [
+        3,
+        68,
+        473,
+        18,
+        161
+      ],
+      [
+        2,
+        64,
+        86,
+        601,
+        450
+      ],
+      [
+        10422,
+        1759,
+        120,
+        266,
+        0
+      ]
+    ]
+  },
+  "examples": {
+    "missed": [
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00001_jpg.rf.31c9071e2b335f24955aadc64e68a1bd.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          636.0,
+          149.0,
+          649.0,
+          182.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00006_jpg.rf.ca00c37f8119eaed3962a23f668ed9eb.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          653.0000000000001,
+          177.0,
+          670.0,
+          213.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00011_jpg.rf.a1534e65af88eefff5819df2030242c6.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          503.00000000000006,
+          221.0,
+          519.0,
+          271.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00016_jpg.rf.7eb2a0d73366d30d29493312884edf4a.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          554.0,
+          174.0,
+          568.0,
+          206.99999999999997
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00021_jpg.rf.d55f193b616f6f28ac619cb61187d4cb.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          564.0,
+          179.0,
+          581.0,
+          220.00000000000003
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00026_jpg.rf.ec5e9174b66aa3a8cbd6806a0838399a.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          653.0,
+          168.99999999999997,
+          668.9999999999999,
+          197.99999999999997
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00031_jpg.rf.885a907ddeac96402c3ee0e64c0e4eff.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          633.0,
+          152.0,
+          647.0,
+          184.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00036_jpg.rf.4aa354206090fbbe0526776e0aadda48.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          653.0000000000001,
+          214.0,
+          675.0,
+          265.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00041_jpg.rf.840b1875971a505189aabb1c3dce3c81.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          500.0,
+          258.0,
+          521.0,
+          320.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00046_jpg.rf.8af64fa949bef15d04c22c59188d5eba.jpg",
+        "gt_class": "motorcycle",
+        "bbox_xyxy": [
+          478.00000000000006,
+          210.0,
+          496.0,
+          261.0
+        ]
+      }
+    ],
+    "extra": [
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00001_jpg.rf.31c9071e2b335f24955aadc64e68a1bd.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          8.875,
+          616.0,
+          179.1666717529297,
+          720.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00006_jpg.rf.ca00c37f8119eaed3962a23f668ed9eb.jpg",
+        "pred_class": "truck",
+        "bbox_xyxy": [
+          721.3333740234375,
+          0.0,
+          1280.0,
+          717.3333740234375
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00011_jpg.rf.a1534e65af88eefff5819df2030242c6.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          9.583333969116211,
+          645.6666870117188,
+          127.25,
+          720.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00016_jpg.rf.7eb2a0d73366d30d29493312884edf4a.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          15.833333969116211,
+          652.0,
+          119.16667175292969,
+          720.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00021_jpg.rf.d55f193b616f6f28ac619cb61187d4cb.jpg",
+        "pred_class": "car",
+        "bbox_xyxy": [
+          837.3333740234375,
+          241.0,
+          904.0,
+          297.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00026_jpg.rf.ec5e9174b66aa3a8cbd6806a0838399a.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          10.666666984558105,
+          648.0,
+          115.0,
+          720.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00031_jpg.rf.885a907ddeac96402c3ee0e64c0e4eff.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          104.5,
+          475.3333435058594,
+          256.5,
+          624.6666870117188
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00036_jpg.rf.4aa354206090fbbe0526776e0aadda48.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          10.166666984558105,
+          654.6666870117188,
+          118.0,
+          720.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00041_jpg.rf.840b1875971a505189aabb1c3dce3c81.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          14.333333969116211,
+          652.0,
+          116.16667175292969,
+          720.0
+        ]
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00046_jpg.rf.8af64fa949bef15d04c22c59188d5eba.jpg",
+        "pred_class": "motorcycle",
+        "bbox_xyxy": [
+          11.0,
+          653.3333740234375,
+          117.41667175292969,
+          720.0
+        ]
+      }
+    ],
+    "wrong_cls": [
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00096_jpg.rf.7120b5d65b5bc1bd1a4efa5c209ac0f2.jpg",
+        "pred_class": "car",
+        "gt_class": "bus",
+        "iou": 0.656660321958653
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00256_jpg.rf.6d3e487ef266ed860d5683f2b8c3fd72.jpg",
+        "pred_class": "bus",
+        "gt_class": "truck",
+        "iou": 0.8903539691214107
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00291_jpg.rf.29c481e4042bb0ca517c558655b67192.jpg",
+        "pred_class": "car",
+        "gt_class": "motorcycle",
+        "iou": 0.9293996949118243
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00341_jpg.rf.37ba6e3006afa012edc1788891c46d54.jpg",
+        "pred_class": "car",
+        "gt_class": "truck",
+        "iou": 0.7662028930894936
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00631_jpg.rf.af0e74afb42b1e0b83691b2e1af8d96d.jpg",
+        "pred_class": "bus",
+        "gt_class": "truck",
+        "iou": 0.8326322363000183
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00681_jpg.rf.b101b5c8e6a5aecc270f8c6784738a34.jpg",
+        "pred_class": "bus",
+        "gt_class": "motorcycle",
+        "iou": 0.8734622895372117
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00736_jpg.rf.1c10a397897c33823bb5ecba158f1f0e.jpg",
+        "pred_class": "bus",
+        "gt_class": "car",
+        "iou": 0.9047238018912631
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00826_jpg.rf.d20727ae8b6a0b8f0463aa498fa0438a.jpg",
+        "pred_class": "car",
+        "gt_class": "truck",
+        "iou": 0.720750509266594
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00881_jpg.rf.3ddeffe46c7b4ff6b7256e2c62a01cf5.jpg",
+        "pred_class": "bus",
+        "gt_class": "motorcycle",
+        "iou": 0.9528637808390419
+      },
+      {
+        "img": "data/merged_v5_scene/images/test/soict24_cam_04_00926_jpg.rf.a72b269b3e2c2a1a106291b035e8b869.jpg",
+        "pred_class": "car",
+        "gt_class": "truck",
+        "iou": 0.8014780840806659
+      }
+    ]
+  }
+}

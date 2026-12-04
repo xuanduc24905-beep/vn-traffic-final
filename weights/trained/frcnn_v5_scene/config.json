@@ -1,0 +1,23 @@
+{
+ "data": "V5_scene (merged_v5_scene)",
+ "epochs": 30,
+ "batch": 4,
+ "accum_steps": 2,
+ "imgsz_min": 800,
+ "imgsz_max": 1333,
+ "lr": 0.005,
+ "momentum": 0.9,
+ "nesterov": true,
+ "weight_decay": 0.0005,
+ "warmup_epochs": 2,
+ "schedule": "linear warmup + cosine",
+ "grad_clip": 10.0,
+ "amp": true,
+ "seed": 42,
+ "eval": "toàn bộ tập xác thực mỗi epoch, chọn best theo mAP@0,5 (torchmetrics)",
+ "box_score_thresh_train": 0.05,
+ "box_detections_per_img": 100,
+ "box_nms_thresh": 0.5,
+ "init": "COCO (weights=DEFAULT)",
+ "augment": "lật ngang 0,5; độ sáng/tương phản 0,5; hue 0,3"
+}

@@ -1,0 +1,50 @@
+{
+ "v5sc_baseline_a0.3.pt": {
+  "base": "runs/detect/v5sc_baseline/weights/best.pt",
+  "alpha": 0.3,
+  "mixed_layers": "0..9",
+  "tensors_mixed": 135,
+  "tensors_kept": 220,
+  "bn_recalibrated_on": "256 anh train V5_scene (hat giong 0)"
+ },
+ "v5sc_baseline_a0.5.pt": {
+  "base": "runs/detect/v5sc_baseline/weights/best.pt",
+  "alpha": 0.5,
+  "mixed_layers": "0..9",
+  "tensors_mixed": 135,
+  "tensors_kept": 220,
+  "bn_recalibrated_on": "256 anh train V5_scene (hat giong 0)"
+ },
+ "v5sc_baseline_a0.7.pt": {
+  "base": "runs/detect/v5sc_baseline/weights/best.pt",
+  "alpha": 0.7,
+  "mixed_layers": "0..9",
+  "tensors_mixed": 135,
+  "tensors_kept": 220,
+  "bn_recalibrated_on": "256 anh train V5_scene (hat giong 0)"
+ },
+ "v5sc_cw_a0.3.pt": {
+  "base": "runs/detect/v5sc_cw/weights/best.pt",
+  "alpha": 0.3,
+  "mixed_layers": "0..9",
+  "tensors_mixed": 135,
+  "tensors_kept": 220,
+  "bn_recalibrated_on": "256 anh train V5_scene (hat giong 0)"
+ },
+ "v5sc_cw_a0.5.pt": {
+  "base": "runs/detect/v5sc_cw/weights/best.pt",
+  "alpha": 0.5,
+  "mixed_layers": "0..9",
+  "tensors_mixed": 135,
+  "tensors_kept": 220,
+  "bn_recalibrated_on": "256 anh train V5_scene (hat giong 0)"
+ },
+ "v5sc_cw_a0.7.pt": {
+  "base": "runs/detect/v5sc_cw/weights/best.pt",
+  "alpha": 0.7,
+  "mixed_layers": "0..9",
+  "tensors_mixed": 135,
+  "tensors_kept": 220,
+  "bn_recalibrated_on": "256 anh train V5_scene (hat giong 0)"
+ }
+}

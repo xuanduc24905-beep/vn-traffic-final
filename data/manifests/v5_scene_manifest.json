@@ -1,0 +1,120 @@
+{
+ "rule": "chia theo khung canh camera; bo nguon thieu nhan > 15% (Can Tho, VNv3)",
+ "scene_to_split": {
+  "S01": "train",
+  "S06": "train",
+  "S07": "val",
+  "S04": "test",
+  "S09": "test",
+  "S10": "test"
+ },
+ "scenes": {
+  "train": [
+   "S01",
+   "S06"
+  ],
+  "val": [
+   "S07"
+  ],
+  "test": [
+   "S04",
+   "S09",
+   "S10"
+  ]
+ },
+ "dropped_images": {
+  "cantho": 725,
+  "vnv3": 310
+ },
+ "v5_scene": {
+  "train": {
+   "images": 5672,
+   "boxes": 16248,
+   "boxes_per_class": {
+    "motorcycle": 6496,
+    "car": 3871,
+    "bus": 1502,
+    "truck": 4379
+   },
+   "images_per_group": {
+    "soict_day:S01": 471,
+    "soict_day:S06": 200,
+    "soict_night:S01": 597,
+    "v10": 4404
+   }
+  },
+  "val": {
+   "images": 1300,
+   "boxes": 13687,
+   "boxes_per_class": {
+    "motorcycle": 9151,
+    "car": 2040,
+    "bus": 504,
+    "truck": 1992
+   },
+   "images_per_group": {
+    "soict_day:S07": 1000,
+    "soict_night:S07": 300
+   }
+  },
+  "test": {
+   "images": 2196,
+   "boxes": 52034,
+   "boxes_per_class": {
+    "motorcycle": 42131,
+    "car": 8192,
+    "bus": 774,
+    "truck": 937
+   },
+   "images_per_group": {
+    "soict_day:S04": 208,
+    "soict_day:S09": 1000,
+    "soict_day:S10": 500,
+    "soict_night:S04": 488
+   }
+  }
+ },
+ "coco2k": {
+  "source": "/home/xuand/vn_traffic_ai/data/merged_v6split_coco",
+  "seed": 42,
+  "files": [
+   "coco_000000000247.jpg",
+   "coco_000000000529.jpg",
+   "coco_000000000641.jpg",
+   "coco_000000000730.jpg",
+   "coco_000000001232.jpg",
+   "..."
+  ],
+  "train": {
+   "images": 7672,
+   "boxes": 27738,
+   "boxes_per_class": {
+    "motorcycle": 9647,
+    "car": 11344,
+    "bus": 2368,
+    "truck": 4379
+   },
+   "images_per_group": {
+    "coco": 2000,
+    "soict_day:S01": 471,
+    "soict_day:S06": 200,
+    "soict_night:S01": 597,
+    "v10": 4404
+   }
+  }
+ },
+ "vn_aerial_all_test": {
+  "images": 635,
+  "boxes": 6868,
+  "boxes_per_class": {
+   "motorcycle": 2422,
+   "car": 3001,
+   "bus": 177,
+   "truck": 1268
+  },
+  "images_per_group": {
+   "aerial_test": 149,
+   "aerial_val": 486
+  }
+ }
+}

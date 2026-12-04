@@ -1,0 +1,6 @@
+﻿mô hình,tham số (triệu),GFLOPs @960,dung lượng file (MB)
+"Chọn (WiSE 0,7)",11.14,64.46,22.6
+Cơ sở,11.14,64.46,22.53
+CW,11.14,64.46,22.53
+Cơ sở + COCO,11.14,64.46,22.53
+Faster R-CNN,41.37,,165.77

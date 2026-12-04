@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.pt
+*.npz
+*.npy
+*.cache
+*.tar
+downloads/
+data/merged_v5_scene*/
+data/vn_vehicles_aerial_all/
+data/*.yaml
+results/
+outputs/notebook_ssrc/eval_rerun/
+outputs/notebook_ssrc/tmp/
+outputs/notebook_ssrc/*.mp4
+outputs/notebook_ssrc/*.csv
+
+# Khong cong khai: thong tin ca nhan, bai chua cong bo, video chua ro giay phep
+docs/
+data/test_videos/
+outputs/notebook_ssrc/figs/10_dem_xe.png

@@ -1,0 +1,13 @@
+﻿tập,cặp,hiệu số (điểm),KTC thấp,KTC cao,KTC loại trừ 0?
+test,wise_v5sc_baseline_a0.7 - frcnn,2.95,2.1,3.91,có
+test,wise_v5sc_baseline_a0.7 - v5sc_baseline,6.07,5.43,6.75,có
+test,v5sc_cw - v5sc_baseline,3.17,2.63,3.69,có
+test,v5sc_baseline_coco2k - v5sc_baseline,4.96,3.7,6.08,có
+test,v5sc_cw - frcnn,0.05,-0.84,1.03,không
+test,v5sc_baseline - frcnn,-3.12,-4.02,-2.06,có
+aerial,wise_v5sc_baseline_a0.7 - frcnn,0.44,-0.92,1.8,không
+aerial,wise_v5sc_baseline_a0.7 - v5sc_baseline,-0.66,-1.5,0.24,không
+aerial,v5sc_cw - v5sc_baseline,-2.87,-3.53,-2.1,có
+aerial,v5sc_baseline_coco2k - v5sc_baseline,11.08,9.56,12.6,có
+aerial,v5sc_cw - frcnn,-1.77,-2.98,-0.4,có
+aerial,v5sc_baseline - frcnn,1.1,-0.24,2.59,không

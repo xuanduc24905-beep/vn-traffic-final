@@ -1,0 +1,1 @@
+2026-12-02 08:59:56 resume từ epoch 12 trên NVIDIA RTX 3500 Ada Generation Laptop GPU (torch 2.7.1+cu118, python 3.10.20)

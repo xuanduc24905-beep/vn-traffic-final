@@ -1,0 +1,17 @@
+# Python 3.10; GPU CUDA 11.8
+torch==2.7.1
+torchvision==0.22.1
+ultralytics==8.4.126
+pycocotools
+numpy
+pandas
+matplotlib
+opencv-python
+pillow
+pyyaml
+lap
+streamlit
+jupyter
+ipykernel
+torchmetrics
+pytest

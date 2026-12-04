@@ -1,0 +1,62 @@
+{
+ "rule": "mAP@0,5:0,95 tren tap xac thuc (Ultralytics), khong xem test; doi chung cls_pw khong la ung vien",
+ "ranking_val_mAP50_95": [
+  [
+   "wise_v5sc_baseline_a0.7",
+   0.5628398424520856
+  ],
+  [
+   "wise_v5sc_cw_a0.7",
+   0.5615341817106103
+  ],
+  [
+   "v5sc_p4_imgsz1280",
+   0.5590035664302999
+  ],
+  [
+   "v5sc_cw",
+   0.5581755766792555
+  ],
+  [
+   "wise_v5sc_baseline_a0.5",
+   0.5575328532971409
+  ],
+  [
+   "v5sc_p4_scale",
+   0.5538837656842064
+  ],
+  [
+   "v5sc_baseline",
+   0.5533927301484631
+  ],
+  [
+   "v5sc_r_progressive_s1",
+   0.5527286076587326
+  ],
+  [
+   "wise_v5sc_cw_a0.5",
+   0.5513118449038368
+  ],
+  [
+   "v5sc_baseline_coco2k",
+   0.5498758942249233
+  ],
+  [
+   "v5sc_r_progressive",
+   0.5466277091923746
+  ],
+  [
+   "v5sc_r_p2",
+   0.5343529976909582
+  ],
+  [
+   "wise_v5sc_baseline_a0.3",
+   0.5333294168104358
+  ],
+  [
+   "wise_v5sc_cw_a0.3",
+   0.524049831953256
+  ]
+ ],
+ "selected": "wise_v5sc_baseline_a0.7"
+}
