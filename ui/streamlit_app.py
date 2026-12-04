@@ -2,7 +2,6 @@
 
 Chạy:
     cd <thu muc project>
-    conda activate yolov8_ft
     streamlit run ui/streamlit_app.py
 """
 import json
