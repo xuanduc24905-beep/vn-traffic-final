@@ -297,25 +297,283 @@ không vượt mô hình cơ sở ngoài phạm vi dao động giữa các hạt
 
 ## Cấu trúc thư mục
 
+### Cây thư mục
+
+Thư mục / tệp đánh dấu `*` **không có trong repo** (bị `.gitignore`): được tạo khi chạy `scripts/setup_data.py`, khi
+train hoặc khi đánh giá.
+
 ```
-configs/            vạch đếm, siêu tham số từng lượt train
-data/manifests/     mô tả cách chia và danh sách ảnh COCO
-notebooks/          notebook end-to-end, notebook Faster R-CNN
-runs/detect/        nhật ký train (results.csv, args.yaml, biểu đồ)
-weights/            WiSE-FT và Faster R-CNN (tải từ Release)
-outputs/            kết quả chấm điểm, hình và bảng
-scripts/
-  data_prep/        cách tạo bộ dữ liệu
-  training/         train YOLO, Faster R-CNN, WiSE-FT
-  evaluation/       chấm điểm, chọn mô hình, bootstrap, phân tích lỗi
-  verify/           ma trận nhầm lẫn, đo tốc độ
-src/                theo vết, đếm, thống kê, pipeline
-ui/                 ứng dụng Streamlit
-tests/              kiểm thử
+vn-traffic-final/
+├── README.md                       tài liệu chính (tệp này)
+├── DATA_LICENSE.md                 nguồn và giấy phép từng bộ dữ liệu
+├── requirements.txt                thư viện Python (phiên bản đã dùng)
+├── .gitignore                      loại dữ liệu, trọng số .pt, video, tệp tạm khỏi repo
+│
+├── configs/                        CẤU HÌNH
+│   ├── counting_zones.json         vạch đếm cho từng video (tọa độ pixel gốc)
+│   └── train_args/*.yaml           siêu tham số đầy đủ của từng lượt train YOLO (14 tệp)
+│
+├── data/                           DỮ LIỆU
+│   ├── manifests/
+│   │   ├── v5_scene_manifest.json  quy tắc chia, khung cảnh → tập, số ảnh / hộp mỗi tập
+│   │   └── coco2k_files.txt        danh sách 2.000 ảnh COCO được trộn vào train
+│   ├── merged_v5_scene/*           ảnh + nhãn train / val / test (giải nén từ Release)
+│   ├── merged_v5_scene_coco2k/*    như trên + 2.000 ảnh COCO (hardlink, không tốn thêm ổ)
+│   ├── vn_vehicles_aerial_all/*    VN Aerial, chỉ dùng để đánh giá ngoài miền
+│   ├── data_*.yaml*                tệp cấu hình dữ liệu cho Ultralytics, sinh theo đường dẫn máy bạn
+│   └── test_videos/raw/*           video để thử ứng dụng đếm xe (tự đặt vào)
+│
+├── downloads/*                     các gói .tar tải từ Release v1.0
+│
+├── src/                            THƯ VIỆN LÕI (được ui/ và notebook import)
+│   ├── tracking/                   theo vết + đếm xe qua vạch
+│   ├── pipeline/                   ghép phát hiện → theo vết → đếm thành một hàm
+│   ├── stats/                      thống kê và vẽ biểu đồ lưu lượng
+│   ├── evaluation/                 chỉ số đếm xe, phân tích lỗi phát hiện
+│   └── detection/                  wrapper train / suy luận YOLO (bản đầu dự án)
+│
+├── scripts/                        SCRIPT CHẠY MỘT LẦN (theo thứ tự quy trình)
+│   ├── setup_data.py               bước 0: tải + giải nén dữ liệu và trọng số
+│   ├── data_prep/                  bước 1: dựng bộ dữ liệu (cần dữ liệu gốc)
+│   ├── training/                   bước 2: train YOLO, Faster R-CNN, tạo WiSE-FT
+│   ├── evaluation/                 bước 3: chấm điểm, chọn mô hình, bootstrap, phân tích lỗi
+│   ├── verify/                     kiểm tra bổ sung: ma trận nhầm lẫn, đo tốc độ
+│   └── colab/                      sinh notebook Faster R-CNN cho Google Colab
+│
+├── notebooks/                      NOTEBOOK
+│   ├── ssrc_end_to_end.ipynb       toàn bộ dự án từ dữ liệu đến kết quả (đã lưu output)
+│   ├── frcnn_v5_scene_local.ipynb  train Faster R-CNN trên máy
+│   └── colab_frcnn_v5_scene.ipynb  train Faster R-CNN trên Colab
+│
+├── runs/detect/<tên lượt>/         NHẬT KÝ TRAIN YOLO (Ultralytics ghi ra)
+├── weights/                        TRỌNG SỐ (tệp .pt tải từ Release)
+│   ├── trained/frcnn_v5_scene/     cấu hình, môi trường, nhật ký train Faster R-CNN
+│   └── wise_v5sc/                  các bản WiSE-FT + manifest.json
+│
+├── outputs/                        KẾT QUẢ
+│   ├── v5_scene_eval/              số liệu chấm điểm gốc (JSON) + ví dụ lỗi
+│   ├── notebook_ssrc/              hình và bảng do notebook end-to-end xuất ra
+│   └── verify/                     kết quả đo tốc độ
+│
+├── ui/                             ỨNG DỤNG
+│   ├── streamlit_app.py            giao diện web: đếm xe trên video, gán nhãn ảnh, thống kê
+│   └── image_batch.py              logic tab "Ảnh hàng loạt" (tách ra để kiểm thử)
+│
+└── tests/                          KIỂM THỬ pytest (không cần GPU)
 ```
 
-`scripts/data_prep/` ghi lại cách dựng dữ liệu. Các script này cần dữ liệu gốc **không kèm trong repo**; bộ đã dựng sẵn
-nằm trong Release.
+### Luồng giữa các tệp
+
+```
+setup_data.py ──► data/merged_v5_scene*, weights/*.pt, data/*.yaml
+                       │
+                       ▼
+training/v5_scene_train.py ──(configs/train_args/*.yaml)──► runs/detect/v5sc_*/
+training/v5_scene_wise.py  ──(runs/detect/*/weights/best.pt)──► weights/wise_v5sc/
+                       │
+                       ▼
+evaluation/v5_scene_eval.py ──► outputs/v5_scene_eval/{ultralytics,pycocotools,selection,bootstrap}.json
+evaluation/v5_scene_error_analysis.py ──► error_analysis_selected.json, error_examples/, fig_confusion_vi.png
+evaluation/v5_scene_paper_numbers.py ──► paper_numbers.json (gom mọi con số dùng trong báo cáo)
+                       │
+                       ▼
+notebooks/ssrc_end_to_end.ipynb ──► outputs/notebook_ssrc/{figs,tables}/
+
+ui/streamlit_app.py ──► src/pipeline/run.py ──► src/tracking/track.py (YOLO + ByteTrack)
+                                           └──► src/tracking/counter.py (đếm qua vạch, configs/counting_zones.json)
+                    └──► src/stats/ (thống kê, biểu đồ)
+```
+
+### `configs/`
+
+| Tệp | Vai trò |
+|---|---|
+| `counting_zones.json` | Định nghĩa vạch đếm theo từng video: độ phân giải gốc, tọa độ hai đầu vạch, hướng đếm (`both`, ...). `src/tracking/counter.py` tự co giãn tọa độ nếu video có độ phân giải khác. |
+| `train_args/v5sc_baseline.yaml` | Lượt **cơ sở**: YOLOv8s khởi tạo từ COCO, 40 epoch, ảnh 960. |
+| `train_args/v5sc_baseline_coco2k.yaml` | Như cơ sở nhưng dữ liệu có thêm 2.000 ảnh COCO (chống quên). |
+| `train_args/v5sc_cw.yaml` | **YOLOv8s-CW**: tinh chỉnh tiếp từ cơ sở với trọng số lớp `cls_pw = 0,5`. |
+| `train_args/v5sc_ctrl_cw05_s{0,1,2}.yaml` | Đối chứng: `cls_pw = 0,5`, 3 hạt giống. |
+| `train_args/v5sc_ctrl_cw0_s{0,1,2}.yaml` | Đối chứng: `cls_pw = 0` (không trọng số lớp), 3 hạt giống — để tách hiệu ứng trọng số lớp khỏi hiệu ứng "train thêm". |
+| `train_args/v5sc_p4_scale.yaml` | Thử tăng biên độ phóng to/thu nhỏ khi tăng cường dữ liệu. |
+| `train_args/v5sc_p4_imgsz1280.yaml` | Thử train ở ảnh 1.280. |
+| `train_args/v5sc_r_p2.yaml` | Thử thêm đầu phát hiện tầng P2 (vật nhỏ). |
+| `train_args/v5sc_r_progressive.yaml`, `..._s1.yaml` | Train tăng dần độ phân giải 960 → 1.280 (2 hạt giống). |
+
+Các tệp này là bản sao `args.yaml` mà Ultralytics ghi ra; `v5_scene_train.py` đọc chúng để train lại đúng cấu hình.
+
+### `data/`
+
+| Tệp / thư mục | Vai trò |
+|---|---|
+| `manifests/v5_scene_manifest.json` | "Hợp đồng" của bộ dữ liệu: quy tắc chia, ánh xạ khung cảnh → tập, số ảnh bị loại theo nguồn, số ảnh / hộp / hộp theo lớp mỗi tập. Dùng để đối chiếu sau khi giải nén. |
+| `manifests/coco2k_files.txt` | Tên 2.000 ảnh COCO train2017 đã chọn (một dòng một tệp). |
+| `merged_v5_scene/{images,labels}/{train,val,test}/` | Bộ dữ liệu chính, nhãn YOLO 4 lớp. |
+| `merged_v5_scene_coco2k/` | Bộ trên + COCO 2k; `setup_data.py` tạo bằng hardlink. |
+| `vn_vehicles_aerial_all/` | 635 ảnh VN Aerial (val + test của nguồn), chỉ để đánh giá. |
+| `data_v5_scene.yaml`, `data_v5_scene_coco2k.yaml`, `data_vn_aerial_all.yaml` | Tệp dữ liệu cho Ultralytics; sinh tự động, chứa đường dẫn tuyệt đối nên không commit. |
+
+### `src/` — thư viện lõi
+
+| Tệp | Vai trò | Dùng bởi |
+|---|---|---|
+| `tracking/track.py` | Bọc `YOLO.track()` với ByteTrack / BoT-SORT có sẵn của Ultralytics; tự chọn thiết bị CUDA → MPS → CPU; trả về luồng khung hình kèm ID vết. | `pipeline/run.py` |
+| `tracking/counter.py` | Bộ đếm qua vạch: `Line` (vạch), `load_lines` (đọc + kiểm tra + co giãn tọa độ), `Counter` (giữ trạng thái mỗi vết). Chỉ đếm khi vết đã ổn định ở **hai phía** vạch (có vùng trễ chống rung hộp), bỏ qua khi vết mất quá lâu, mỗi cặp (vạch, ID) đếm một lần, lớp xe chọn bằng bỏ phiếu theo độ tin cậy. | `pipeline/run.py`, notebook, `tests/test_counter.py` |
+| `pipeline/run.py` | Hàm `run_pipeline()`: đọc video → phát hiện + theo vết → đếm → vẽ lớp phủ → ghi video chú thích và CSV sự kiện (`frame, time_sec, line, track_id, class_name`, ghi nguyên tử). Có CLI `python -m src.pipeline.run`. | `ui/streamlit_app.py`, notebook |
+| `stats/aggregator.py` | Chuyển CSV sự kiện thành DataFrame; tổng hợp theo lớp / vạch / hướng, theo phút / giờ / khoảng tùy chọn, lưu lượng xe/phút, giai đoạn cao điểm, đếm tích lũy. | `ui/streamlit_app.py`, `tests/test_aggregator.py` |
+| `stats/visualize.py` | Biểu đồ matplotlib: số xe theo lớp, theo khoảng thời gian, heatmap, tích lũy, so sánh vạch. | `ui/streamlit_app.py` |
+| `evaluation/metrics.py` | Chỉ số đếm xe: accuracy, MAE, MAPE; chỉ số **thay thế** cho theo vết (tỷ lệ đếm thừa, độ ổn định ID). Không phải IDF1/MOTA chuẩn. | `ui/streamlit_app.py`, `tests/test_metrics.py` |
+| `evaluation/det_analysis.py` | Phân tích lỗi phát hiện độc lập Ultralytics: ghép dự đoán–nhãn, recall theo kích thước COCO, ma trận nhầm lẫn, quét ngưỡng conf, ảnh tệ nhất. | notebook phân tích |
+| `evaluation/compare.py` | So số đếm của hệ thống với số đếm thủ công (JSON) cho một video. | dùng tay |
+| `evaluation/eval_full.py` | Đánh giá 2 tầng: (A) mAP trên tập test, (B) độ chính xác đếm trên video có nhãn đếm. | dùng tay |
+| `detection/train.py`, `infer.py`, `evaluate.py` | Wrapper train / suy luận / chấm mAP YOLO từ **giai đoạn đầu** dự án. Kết quả trong README **không** dùng các tệp này; train chính thức dùng `scripts/training/v5_scene_train.py`. | dùng tay |
+
+### `scripts/` — script chạy theo quy trình
+
+**Gốc**
+
+| Tệp | Vai trò |
+|---|---|
+| `setup_data.py` | Tải các gói `.tar` từ Release v1.0 bằng `gh` (hoặc dùng `--no-download` nếu đã tải tay vào `downloads/`), giải nén, tạo `merged_v5_scene_coco2k` bằng hardlink và sinh `data/*.yaml`. |
+
+**`data_prep/`** — ghi lại cách dựng dữ liệu; cần dữ liệu gốc **không kèm trong repo** (bộ đã dựng sẵn nằm trong Release)
+
+| Tệp | Vai trò |
+|---|---|
+| `build_v5_scene.py` | Dựng bộ **V5_scene**: gán mỗi ảnh vào khung cảnh camera, chia train / val / test theo khung cảnh, loại hai nguồn thiếu nhãn > 15%, ghi `data_v5_scene.yaml`. |
+| `build_v6split_coco.py` | Chọn ảnh COCO train2017 có xe và đổi nhãn sang 4 lớp: gộp hộp xe máy với người lái, tô xám xe tải COCO (lẫn xe bán tải). Phiên bản gốc dùng 5.000 ảnh; bộ hiện tại dùng 2.000 ảnh trong `coco2k_files.txt`. |
+| `download_vn_aerial.py` | Tải VN Aerial (val + test, 635 ảnh) từ Ultralytics Platform, đổi mã lớp, kiểm tra trùng ảnh với tập train bằng MD5. |
+| `export_missing_label_view.py` | Dùng YOLOv8x (COCO) tìm xe mà nhãn gốc bỏ sót, xuất ảnh để xem và tệp đề xuất nhãn; là căn cứ ước tính tỷ lệ thiếu nhãn theo nguồn. Chỉ đọc, không sửa nhãn. |
+| `validate_labels.py` | Kiểm tra toàn vẹn nhãn YOLO trước khi train: đủ tệp nhãn, mã lớp hợp lệ, tọa độ trong [0, 1], hộp không suy biến / vượt biên, đúng 5 cột. |
+
+**`training/`**
+
+| Tệp | Vai trò |
+|---|---|
+| `v5_scene_train.py` | Hàng đợi train toàn bộ lượt YOLO (đọc `configs/train_args/`) và Faster R-CNN. Bỏ qua lượt có `DONE`, tự train tiếp từ `last.pt` nếu bị ngắt. `--dry-run` xem kế hoạch, `--only <tên>` chạy một lượt. |
+| `v5_scene_wise.py` | Tạo bản **WiSE-FT**: nội suy backbone (lớp 0–9) giữa bản tinh chỉnh và YOLOv8s COCO, tính lại BatchNorm trên 256 ảnh train, ghi `weights/wise_v5sc/<base>_a<α>.pt` + `manifest.json`. |
+| `build_frcnn_notebook_v5_scene.py` | Sinh `notebooks/frcnn_v5_scene_local.ipynb` (train Faster R-CNN trên máy, tự resume). |
+
+**`evaluation/`**
+
+| Tệp | Vai trò |
+|---|---|
+| `v5_scene_eval.py` | Chấm điểm toàn bộ, gồm các bước chọn được: `ultra` (Ultralytics `val()` cho mọi mô hình YOLO trên val / test / aerial), `frcnn` (dự đoán Faster R-CNN), `coco` (pycocotools mAP, theo khung cảnh, theo lớp), `select` (chọn mô hình theo mAP50-95 val), `boot` (bootstrap KTC 95%). Bước nào đã có kết quả thì bỏ qua. |
+| `v5_scene_error_analysis.py` | Phân tích lỗi mô hình được chọn: TP / FP / FN theo lớp, theo kích thước, ngày / đêm, ma trận nhầm lẫn, ảnh ví dụ lỗi. Tái dùng logic của `verify/31_error_analysis.py` và `verify/86_plot_confusion_vi.py`. |
+| `v5_scene_paper_numbers.py` | Gom mọi con số dùng trong báo cáo vào `paper_numbers.json`; tính thêm bootstrap cho đối chứng `cls_pw` và trọng số lớp. |
+
+**`verify/`**
+
+| Tệp | Vai trò |
+|---|---|
+| `31_error_analysis.py` | Phân tích lỗi gốc (bản V5+ trước đây); được `v5_scene_error_analysis.py` gọi lại với đường dẫn mới. |
+| `86_plot_confusion_vi.py` | Vẽ ma trận nhầm lẫn nhãn tiếng Việt. |
+| `86_speed_eval_mode.py` | Đo độ trễ YOLOv8s và Faster R-CNN ở **đúng chế độ** dùng để chấm độ chính xác (cùng ngưỡng, cùng NMS, batch 1). Ghi `outputs/verify/speed_eval_mode_rerun.json`, không ghi đè số cũ. |
+
+**`colab/`**
+
+| Tệp | Vai trò |
+|---|---|
+| `build_frcnn_notebook.py` | Bộ sinh notebook Faster R-CNN gốc (công thức train, tự resume từ Google Drive). |
+| `build_frcnn_notebook_v5_scene_colab.py` | Sinh `notebooks/colab_frcnn_v5_scene.ipynb` (30 epoch, dữ liệu V5_scene). |
+| `run_notebook_cells.py` | Chạy các ô code của notebook Colab trên máy local (bỏ ô cài pip). |
+
+> Một số docstring trong `scripts/` nhắc tới tệp của phiên bản trước (`V5+`, `pack_v5_scene_for_colab.sh`,
+> `chong_quen_wise.py`, ...) không có trong repo; đó là ghi chú lịch sử, không ảnh hưởng các lệnh ở mục Cách dùng.
+
+### `notebooks/`
+
+| Tệp | Vai trò |
+|---|---|
+| `ssrc_end_to_end.ipynb` | Notebook chính, 11 phần: dữ liệu → kiểm tra rò rỉ → tăng cường → train → WiSE-FT → chọn mô hình → đánh giá → bootstrap → phân tích lỗi → chạy thử / tốc độ / đếm xe → đối chiếu số liệu. Đã lưu output, mở trên GitHub là xem được. |
+| `frcnn_v5_scene_local.ipynb` | Train Faster R-CNN ResNet50-FPN trên máy (được `v5_scene_train.py` gọi). |
+| `colab_frcnn_v5_scene.ipynb` | Cùng công thức, chạy trên Google Colab. |
+
+### `runs/detect/` — nhật ký train YOLO
+
+Mỗi thư mục là một lượt, tên trùng với tệp trong `configs/train_args/`. Trọng số `weights/best.pt`, `last.pt` không
+commit (tải từ Release).
+
+| Tệp trong mỗi lượt | Nội dung |
+|---|---|
+| `args.yaml` | Siêu tham số thực tế của lượt. |
+| `results.csv` | Loss và mAP / precision / recall trên val theo từng epoch. |
+| `results.png` | Đồ thị của `results.csv`. |
+| `Box{P,R,F1,PR}_curve.png` | Đường precision, recall, F1, PR trên val. |
+| `confusion_matrix*.png` | Ma trận nhầm lẫn trên val (số đếm và chuẩn hóa). |
+| `labels.jpg` | Phân bố lớp, vị trí và kích thước hộp trong tập train. |
+| `train_batch*.jpg` | Ảnh train sau tăng cường (đầu và cuối quá trình). |
+| `val_batch*_{labels,pred}.jpg` | Nhãn thật và dự đoán trên vài ảnh val. |
+| `DONE` | Đánh dấu lượt đã xong; `v5_scene_train.py` dựa vào đây để bỏ qua. |
+
+Các lượt `v5sc_ctrl_*` chỉ giữ `args.yaml`, `results.csv`, `DONE` (lượt đối chứng ngắn).
+
+### `weights/`
+
+| Tệp | Vai trò |
+|---|---|
+| `wise_v5sc/manifest.json` | Thông tin mỗi bản WiSE-FT: mô hình gốc, α, lớp được trộn, số ảnh dùng tính lại BatchNorm. |
+| `wise_v5sc/v5sc_{baseline,cw}_a{0.3,0.5,0.7}.pt`\* | Trọng số WiSE-FT. **Mô hình được chọn: `v5sc_baseline_a0.7.pt`**. |
+| `trained/frcnn_v5_scene/config.json` | Siêu tham số train Faster R-CNN. |
+| `trained/frcnn_v5_scene/train_log.csv` | Loss, val mAP50 / mAP, lr, thời gian mỗi epoch. |
+| `trained/frcnn_v5_scene/env*.json` | Phiên bản thư viện, CUDA, GPU (máy local và Colab T4). |
+| `trained/frcnn_v5_scene/resume_history.txt` | Các lần train tiếp sau khi bị ngắt. |
+| `trained/frcnn_v5_scene/*.pt`\* | Trọng số Faster R-CNN. |
+
+### `outputs/`
+
+**`v5_scene_eval/`** — số liệu gốc, mọi bảng và hình đều tính lại được từ đây
+
+| Tệp | Nội dung |
+|---|---|
+| `gt_{val,test,aerial}.json` | Nhãn thật dạng COCO, sinh từ nhãn YOLO, dùng cho pycocotools. |
+| `ultralytics.json` | Kết quả `val()` của Ultralytics, khóa `<tập>/<mô hình>`. |
+| `pycocotools.json` | mAP50 / mAP50-95 tổng và theo lớp, theo tập con khung cảnh (`test_s09s10_ngay`, `test_s04_ngay`, `test_s04_dem`). |
+| `selection.json` | Quy tắc chọn, xếp hạng theo val, mô hình được chọn. |
+| `bootstrap.json` | KTC 95% bootstrap cho các hiệu số mAP trên test và aerial. |
+| `error_analysis_selected.json` | TP / FP / FN theo lớp, kích thước, ngày / đêm; ma trận nhầm lẫn. |
+| `error_examples/*.jpg` | Ảnh ví dụ: `missed_` (bỏ sót), `extra_` (báo thừa), `wrong_cls_` (nhầm lớp). |
+| `fig_confusion_vi.png` | Ma trận nhầm lẫn nhãn tiếng Việt. |
+| `paper_numbers.json` | Mọi con số dùng trong báo cáo, gom một chỗ. |
+| `v5_scene_manifest.json`, `wise_manifest.json` | Bản sao manifest dữ liệu và WiSE-FT tại thời điểm chấm. |
+
+**`notebook_ssrc/`** — do `ssrc_end_to_end.ipynb` xuất ra; tiền tố số ở tên hình là số phần trong notebook
+
+| Tệp | Nội dung |
+|---|---|
+| `figs/00_pipeline.png` | Sơ đồ quy trình tổng. |
+| `figs/01_*`, `figs/02_*` | Phân bố dữ liệu, mẫu nhãn, kiểm tra dHash, ước tính thiếu nhãn. |
+| `figs/03_*` | Tăng cường dữ liệu (từng phép, kết hợp), đổi nhãn COCO. |
+| `figs/04_*` | Bảng cấu hình, đường cong train từng lượt và Faster R-CNN. |
+| `figs/05_wise.png`, `06_chon_mo_hinh.png` | WiSE-FT theo α; xếp hạng chọn mô hình. |
+| `figs/07_*` | So sánh chính, mọi cấu hình, theo khung cảnh, đường PR. |
+| `figs/08_*` | Bootstrap, dao động theo hạt giống. |
+| `figs/09_*` | Nhầm lẫn, recall theo kích thước, ví dụ lỗi. |
+| `figs/10_*` | Dự đoán mẫu, tốc độ. |
+| `tables/bang*.csv` | Các bảng đánh số dùng trong báo cáo (dữ liệu, mọi cấu hình, so sánh chính, theo khung cảnh, theo lớp, TP / FP / FN). |
+| `tables/*.csv` khác | Bảng phụ: bootstrap, dHash, độ trễ, đối chứng hạt giống, trọng số lớp, kích thước hộp, recall ngày / đêm, thông số mô hình, ... |
+
+**`verify/`**
+
+| Tệp | Nội dung |
+|---|---|
+| `speed_cw.json` | Tốc độ YOLOv8s FP16 / FP32, Faster R-CNN, pipeline có / không ghi video (phiên bản trước). |
+| `speed_eval_mode.json` | Tốc độ ở đúng chế độ chấm độ chính xác (phiên bản trước). |
+
+### `ui/`
+
+| Tệp | Vai trò |
+|---|---|
+| `streamlit_app.py` | Ứng dụng web, 4 tab. **Chạy pipeline**: tải video, chọn mô hình (có thể so với YOLOv8s COCO gốc), đặt vạch đếm, chạy `run_pipeline`, xem video chú thích (chuyển H.264 để phát trên trình duyệt), tải CSV sự kiện. **Ảnh hàng loạt**: chạy 1–2 mô hình trên nhiều ảnh, xem cạnh nhau, tải ZIP nhãn YOLO. **Thống kê**: biểu đồ lưu lượng từ `src/stats/`. **Đánh giá**: so số đếm với số đếm thủ công bằng `src/evaluation/metrics.py`. |
+| `image_batch.py` | Logic tab ảnh hàng loạt: giải mã ảnh, dự đoán, lọc hộp quá lớn, vẽ hộp, xuất nhãn YOLO 4 lớp, đóng gói ZIP. |
+
+### `tests/`
+
+| Tệp | Kiểm tra |
+|---|---|
+| `test_counter.py` | Đếm một lần mỗi vết, chống rung trong vùng trễ, không đếm ảo khi mất vết lâu, bỏ phiếu lớp, giao đoạn thẳng, co giãn tọa độ vạch. |
+| `test_aggregator.py` | Cột thời gian, gom theo phút / giờ, lưu lượng, cao điểm, đếm tích lũy, dữ liệu rỗng. |
+| `test_metrics.py` | Accuracy, MAE, MAPE, kiểm tra độ dài đầu vào. |
+| `test_runtime_pipeline.py` | `run_pipeline` với mô hình giả: ghi CSV nguyên tử, báo lỗi khi thiếu video. |
 
 ## Hạn chế
 
