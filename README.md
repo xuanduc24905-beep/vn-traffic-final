@@ -162,6 +162,41 @@ python scripts/setup_data.py --no-download
 Sau khi chạy, tập train / val / test phải có 5.672 / 1.300 / 2.196 ảnh. Script cũng tạo `data/*.yaml` theo đường dẫn
 trên máy bạn.
 
+### Chỉ cần trọng số (không tải dữ liệu)
+
+Muốn chạy ứng dụng đếm xe hoặc suy luận mà không tải cả bộ dữ liệu, tải riêng từng tệp `.pt` bên dưới rồi đặt đúng
+đường dẫn ở cột cuối. `ui/streamlit_app.py` tự nhận các tệp ở những đường dẫn này. `yolov8s.pt` (COCO gốc) được
+Ultralytics tự tải khi cần.
+
+| Tệp | Mô hình | Dung lượng | Đặt tại |
+|---|---|---|---|
+| [`v5sc_baseline_a0.7.pt`](https://github.com/xuanduc24905-beep/vn-traffic-final/releases/download/v1.0/v5sc_baseline_a0.7.pt) | **YOLOv8s + WiSE-FT α=0,7 (mô hình được chọn)** | 22 MB | `weights/wise_v5sc/v5sc_baseline_a0.7.pt` |
+| [`v5sc_baseline_best.pt`](https://github.com/xuanduc24905-beep/vn-traffic-final/releases/download/v1.0/v5sc_baseline_best.pt) | YOLOv8s cơ sở | 22 MB | `runs/detect/v5sc_baseline/weights/best.pt` |
+| [`v5sc_baseline_coco2k_best.pt`](https://github.com/xuanduc24905-beep/vn-traffic-final/releases/download/v1.0/v5sc_baseline_coco2k_best.pt) | Cơ sở + 2.000 ảnh COCO | 22 MB | `runs/detect/v5sc_baseline_coco2k/weights/best.pt` |
+| [`v5sc_cw_best.pt`](https://github.com/xuanduc24905-beep/vn-traffic-final/releases/download/v1.0/v5sc_cw_best.pt) | YOLOv8s-CW | 22 MB | `runs/detect/v5sc_cw/weights/best.pt` |
+| [`frcnn_v5_scene_best.pt`](https://github.com/xuanduc24905-beep/vn-traffic-final/releases/download/v1.0/frcnn_v5_scene_best.pt) | Faster R-CNN ResNet50-FPN | 159 MB | `weights/trained/frcnn_v5_scene/best.pt` |
+
+Ví dụ tải mô hình được chọn:
+
+```bash
+mkdir -p weights/wise_v5sc && curl -L -o weights/wise_v5sc/v5sc_baseline_a0.7.pt https://github.com/xuanduc24905-beep/vn-traffic-final/releases/download/v1.0/v5sc_baseline_a0.7.pt
+```
+
+Trọng số của các lượt còn lại (đối chứng, p4, r_p2, r_progressive, `last.pt`) chỉ có trong `weights_yolo.tar`.
+
+<details>
+<summary>SHA-256 để kiểm tra tệp tải về</summary>
+
+```
+e8981dda9fde03371df87111029b77dd6e5a5611d61cc38fcadbaf6757fe86a3  v5sc_baseline_a0.7.pt
+e8f67b350ec8d8be863c93027d6cc96aed3dd08f8542d855f4f49d6f1c1e0a3a  v5sc_baseline_best.pt
+3bbedd9d2dffe5d2dbc56826d9054b90f965dbefc0c4e5f7ea430d96aa9fb8f4  v5sc_baseline_coco2k_best.pt
+e51690b97dbbe0d788c1c1ead20ec34cb5daee01c178591b884f44a44085039d  v5sc_cw_best.pt
+a0cb76e8e3e739fc65188af79b21db3ddeb8e883df75968a833efcbcdd5bcc71  frcnn_v5_scene_best.pt
+```
+
+</details>
+
 ## Cách dùng
 
 ### Xem toàn bộ kết quả, không cần train
