@@ -19,3 +19,7 @@ outputs/notebook_ssrc/*.csv
 docs/
 data/test_videos/
 outputs/notebook_ssrc/figs/10_dem_xe.png
+
+# Script sinh notebook Faster R-CNN: chi giu tren may, khong dua len GitHub
+scripts/colab/build_frcnn_notebook*.py
+scripts/training/build_frcnn_notebook_v5_scene.py

@@ -373,7 +373,7 @@ vn-traffic-final/
 │   ├── training/                   bước 2: train YOLO, Faster R-CNN, tạo WiSE-FT
 │   ├── evaluation/                 bước 3: chấm điểm, chọn mô hình, bootstrap, phân tích lỗi
 │   ├── verify/                     kiểm tra bổ sung: ma trận nhầm lẫn, đo tốc độ
-│   └── colab/                      sinh notebook Faster R-CNN cho Google Colab
+│   └── colab/                      chạy notebook Faster R-CNN trên máy local
 │
 ├── notebooks/                      NOTEBOOK
 │   ├── ssrc_end_to_end.ipynb       toàn bộ dự án từ dữ liệu đến kết quả (đã lưu output)
@@ -486,7 +486,6 @@ Các tệp này là bản sao `args.yaml` mà Ultralytics ghi ra; `v5_scene_trai
 |---|---|
 | `v5_scene_train.py` | Hàng đợi train toàn bộ lượt YOLO (đọc `configs/train_args/`) và Faster R-CNN. Bỏ qua lượt có `DONE`, tự train tiếp từ `last.pt` nếu bị ngắt. `--dry-run` xem kế hoạch, `--only <tên>` chạy một lượt. |
 | `v5_scene_wise.py` | Tạo bản **WiSE-FT**: nội suy backbone (lớp 0–9) giữa bản tinh chỉnh và YOLOv8s COCO, tính lại BatchNorm trên 256 ảnh train, ghi `weights/wise_v5sc/<base>_a<α>.pt` + `manifest.json`. |
-| `build_frcnn_notebook_v5_scene.py` | Sinh `notebooks/frcnn_v5_scene_local.ipynb` (train Faster R-CNN trên máy, tự resume). |
 
 **`evaluation/`**
 
@@ -508,8 +507,6 @@ Các tệp này là bản sao `args.yaml` mà Ultralytics ghi ra; `v5_scene_trai
 
 | Tệp | Vai trò |
 |---|---|
-| `build_frcnn_notebook.py` | Bộ sinh notebook Faster R-CNN gốc (công thức train, tự resume từ Google Drive). |
-| `build_frcnn_notebook_v5_scene_colab.py` | Sinh `notebooks/colab_frcnn_v5_scene.ipynb` (30 epoch, dữ liệu V5_scene). |
 | `run_notebook_cells.py` | Chạy các ô code của notebook Colab trên máy local (bỏ ô cài pip). |
 
 > Một số docstring trong `scripts/` nhắc tới tệp của phiên bản trước (`V5+`, `pack_v5_scene_for_colab.sh`,
