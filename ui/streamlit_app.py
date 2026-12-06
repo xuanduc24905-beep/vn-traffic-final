@@ -35,6 +35,7 @@ def transcode_to_h264(src: str, dst: str) -> bool:
     except subprocess.CalledProcessError:
         return False
 
+# Thêm thư mục gốc repo vào sys.path để import được src/ và ui/ khi chạy bằng `streamlit run`.
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -63,6 +64,7 @@ def run_baseline_pipeline(video: str, weights: str, line_y: int,
     from collections import defaultdict
     from ultralytics import YOLO
 
+    # Pipeline đối chứng dùng mô hình COCO: chỉ giữ các lớp phương tiện.
     VEHICLE_CLASSES = {"car", "motorcycle", "bus", "truck", "bicycle"}
     model = YOLO(weights)
     cap = cv2.VideoCapture(video)
@@ -83,6 +85,7 @@ def run_baseline_pipeline(video: str, weights: str, line_y: int,
         ret, frame = cap.read()
         if not ret:
             break
+        # Mỗi khung hình: phát hiện + theo vết (ByteTrack mặc định của Ultralytics), conf cố định 0,4.
         results = model.track(frame, persist=True, conf=0.4, verbose=False,
                               imgsz=imgsz, half=half, device=0)[0]
         cv2.line(frame, (0, line_y), (frame.shape[1], line_y), (0, 0, 255), 2)
@@ -99,6 +102,7 @@ def run_baseline_pipeline(video: str, weights: str, line_y: int,
                 cv2.putText(frame, f"{cls_name} #{tid}", (x1, y1 - 8),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
+                # Đếm khi tâm hộp đi từ trên xuống qua vạch ngang (chỉ một chiều), mỗi ID một lần.
                 last_cy = track_history.get(tid)
                 if (last_cy is not None
                         and last_cy < line_y <= cy
@@ -115,6 +119,7 @@ def run_baseline_pipeline(video: str, weights: str, line_y: int,
                     })
                 track_history[tid] = cy
 
+        # Số đếm hiện ở góc trái khung hình.
         y_off = 30
         cv2.putText(frame, f"Tong: {sum(class_counts.values())}",
                     (10, y_off), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
@@ -147,11 +152,16 @@ def run_baseline_pipeline(video: str, weights: str, line_y: int,
     return events, totals, class_names_list
 
 
+# =====================================================================
+# Phần giao diện: Streamlit chạy lại toàn bộ tệp từ trên xuống mỗi khi người dùng thao tác;
+# kết quả cần giữ giữa các lần chạy được lưu trong st.session_state.
+# =====================================================================
 st.set_page_config(page_title="VN Traffic AI", page_icon="", layout="wide")
 
 # ---------- Sidebar ----------
 st.sidebar.title(" Cấu hình")
 
+# Gom mọi tệp .pt có thể chọn: trong weights/, mọi best.pt trong runs/, và yolov8s.pt ở gốc repo.
 WEIGHTS_DIR = ROOT / "weights"
 available_weights = sorted([str(p.relative_to(ROOT)) for p in WEIGHTS_DIR.rglob("*.pt")])
 runs_weights = sorted([str(p.relative_to(ROOT))
@@ -193,10 +203,13 @@ rest = [w for w in all_weights if w not in FEATURED_MODELS]
 all_weights = featured + rest
 
 def _label_for(w):
+    """Nhãn hiển thị của một tệp trọng số trong hộp chọn: tên mô tả nếu là mô hình nổi bật, còn lại là đường dẫn."""
     if w in FEATURED_MODELS:
         return FEATURED_MODELS[w][0]
     return w
 
+# Hai logic đếm: Improved = src/pipeline/run.py (nhiều vạch, hướng, log sự kiện);
+# Baseline = run_baseline_pipeline ở trên (một vạch ngang, một chiều) để so sánh.
 pipeline_choice = st.sidebar.radio(
     "Pipeline",
     ["Improved (nhóm) — nhiều line + direction + log event",
@@ -228,6 +241,7 @@ tracker = st.sidebar.radio("Tracker", ["bytetrack.yaml", "botsort.yaml"],
 conf = st.sidebar.slider("Confidence threshold", 0.1, 0.9, 0.2, 0.05,
                          help="0.2 khi ghép ByteTrack: tracker tự lọc vết nhiễu qua 2 tầng.")
 iou = st.sidebar.slider("IoU threshold (NMS)", 0.1, 0.9, 0.5, 0.05)
+# imgsz đề xuất theo cách train của trọng số (các mô hình của bài train ở 960).
 _imgsz_options = [320, 416, 512, 640, 768, 960, 1280]
 _recommended_imgsz = 1280 if "v7_1280" in weights_path else (
     960 if (weights_path in FEATURED_MODELS or "v5plus" in weights_path
@@ -242,6 +256,7 @@ use_half = st.sidebar.checkbox("FP16 inference (nhanh 1.3-1.5×)", value=True,
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("**Line đếm**")
+# Vạch đếm đặt theo % chiều cao (vạch ngang) hoặc % chiều rộng (vạch dọc) của khung hình.
 line_y_pct = st.sidebar.slider("Vị trí line (% chiều cao)", 10, 90, 50, 5)
 line_direction = st.sidebar.radio("Hướng line", ["horizontal", "vertical"])
 count_direction = st.sidebar.radio(
@@ -262,17 +277,20 @@ _VIDEO_STATE_KEYS = ("tmp_video", "video_meta", "out_video", "events_csv", "tota
 
 
 def _clear_video():
+    """Xoá video đã tải và mọi kết quả phụ thuộc; tăng nonce để uploader video được tạo lại rỗng."""
     for _k in _VIDEO_STATE_KEYS:
         st.session_state.pop(_k, None)
     st.session_state["nonce_video"] += 1
 
 
 def _clear_images():
+    """Xoá ảnh đã tải và kết quả gán nhãn hàng loạt."""
     st.session_state.pop("img_batch", None)
     st.session_state["nonce_img"] += 1
 
 
 def _clear_all():
+    """Xoá toàn bộ đầu vào và kết quả (video + ảnh), giữ cấu hình sidebar."""
     _clear_video()
     _clear_images()
 
@@ -281,6 +299,7 @@ st.sidebar.markdown("---")
 st.sidebar.button("🗑 Xoá toàn bộ input & kết quả", on_click=_clear_all, key="clear_all",
                   help="Xoá video, ảnh đã upload và mọi kết quả đang hiển thị (giữ nguyên cấu hình sidebar).")
 
+# Bốn tab: chạy pipeline, gán nhãn ảnh hàng loạt, thống kê lưu lượng, đánh giá với số đếm thật.
 tab_run, tab_img, tab_stats, tab_eval = st.tabs(
     ["▶ Chạy pipeline", "🖼 Ảnh hàng loạt", " Thống kê", " Đánh giá"])
 
@@ -302,6 +321,7 @@ with tab_run:
     with col_b:
         info_placeholder = st.empty()
 
+    # Lưu video tải lên vào thư mục tạm, xem trước và đọc thông số (kích thước, fps, số khung hình).
     if uploaded:
         # Save uploaded to temp
         tmp_dir = Path(tempfile.gettempdir()) / "vn_traffic_ai_uploads"
@@ -336,6 +356,7 @@ with tab_run:
         # ---------- Compare mode ----------
         st.markdown("### Chọn 2 cấu hình để so sánh (pipeline + weights)")
         # Side A = V5 (baseline), Side B = V6 (improved)
+        # Chỉ số mặc định của hai hộp chọn trọng số: A = trọng số có "v5_honest" (nếu có), B = mô hình WiSE-FT / cơ sở.
         _bl_default = next(
             (i for i, w in enumerate(all_weights)
              if "v5_honest" in w), 0)
@@ -374,6 +395,7 @@ with tab_run:
             meta = st.session_state["video_meta"]
             w, h = meta["w"], meta["h"]
 
+            # Vạch đếm: cách mép khung hình 50 px ở hai đầu.
             if line_direction == "horizontal":
                 y = int(h * line_y_pct / 100)
                 line = Line(name="line_1", p1=(50, y), p2=(w - 50, y),
@@ -383,6 +405,7 @@ with tab_run:
                 line = Line(name="line_1", p1=(xln, 50), p2=(xln, h - 50),
                             count_direction=count_direction)
 
+            # Kết quả mỗi bên ghi vào results/videos và results/tables, tiền tố cmp_<bên>_.
             out_dir = ROOT / "results"
             stem = Path(st.session_state["tmp_video"]).stem
             paths = {}
@@ -401,6 +424,8 @@ with tab_run:
                 st.info(f"Đang chạy **{label.split('—')[0].strip()}** + `{wpath}`...")
                 progress = st.progress(0, text=f"{tag} — frame 0")
 
+                # Gán _tag, _p làm tham số mặc định để mỗi callback giữ đúng thanh tiến độ của bên mình
+                # (tránh lỗi closure trong vòng lặp).
                 def _cb(cur, total, _tag=tag, _p=progress):
                     if total > 0:
                         _p.progress(min(cur/total, 1.0),
@@ -437,6 +462,7 @@ with tab_run:
                 dt = _time.time() - t0
                 progress.empty()
 
+                # Video mp4v của OpenCV không phát được trên trình duyệt: chuyển H.264 nếu có ffmpeg.
                 h264_p = paths[tag]["video"].with_name(paths[tag]["video"].stem + "_h264.mp4")
                 if transcode_to_h264(str(paths[tag]["video"]), str(h264_p)):
                     play_path = str(h264_p)
@@ -469,6 +495,7 @@ with tab_run:
         # ---------- Display compare results ----------
         if "compare_results" in st.session_state:
             results = st.session_state["compare_results"]
+            # Hai cột: video kết quả và số đếm của từng bên.
             bl_r, im_r = results["baseline"], results["improved"]
 
             st.markdown("## Kết quả so sánh side-by-side")
@@ -505,6 +532,7 @@ with tab_run:
 
             # ---------- Summary + chart ----------
             st.markdown("## So sánh chỉ số chính")
+            # Tổng đếm mỗi bên = cộng mọi vạch, mọi hướng, mọi lớp.
             total_bl = sum(sum(c.values()) for d in bl_r["totals"].values() for c in d.values())
             total_im = sum(sum(c.values()) for d in im_r["totals"].values() for c in d.values())
             speedup = im_r["fps"] / bl_r["fps"] if bl_r["fps"] > 0 else 0
@@ -522,6 +550,7 @@ with tab_run:
             st.dataframe(df_sum, use_container_width=True, hide_index=True)
 
             # Per-class chart
+            # Biểu đồ cột đôi: số đếm theo lớp của hai bên.
             def _class_dict(r):
                 d = {}
                 for _, dirs in r["totals"].items():
@@ -563,6 +592,7 @@ with tab_run:
                 f"Improved chậm hơn Baseline ({im_r['fps']:.1f} vs {bl_r['fps']:.1f} FPS)."
             )
 
+    # Chế độ chạy một pipeline.
     elif st.button(" Chạy pipeline", type="primary", disabled="tmp_video" not in st.session_state):
         meta = st.session_state["video_meta"]
         w, h = meta["w"], meta["h"]
@@ -577,6 +607,7 @@ with tab_run:
             line = Line(name="line_1", p1=(x, 50), p2=(x, h - 50),
                         count_direction=count_direction)
 
+        # Kết quả ghi vào results/videos và results/tables, tiền tố streamlit_.
         out_dir = ROOT / "results"
         out_video = out_dir / "videos" / f"streamlit_{Path(st.session_state['tmp_video']).stem}_out.mp4"
         out_csv = out_dir / "tables" / f"streamlit_{Path(st.session_state['tmp_video']).stem}_events.csv"
@@ -616,6 +647,7 @@ with tab_run:
 
         progress.empty()
         st.success(f"[{_pipe_label}] Xong! {len(events)} lượt qua line.")
+        # Lưu kết quả vào session_state để tab Thống kê và Đánh giá dùng.
         st.session_state["events_csv"] = str(out_csv)
         st.session_state["out_video"] = str(out_video)
         st.session_state["totals"] = totals
@@ -631,6 +663,7 @@ with tab_run:
                 st.warning("Không tìm thấy ffmpeg hoặc transcode thất bại. "
                            "Video tải về sẽ vẫn xem được, nhưng preview inline có thể lỗi.")
 
+    # Hiển thị video kết quả và nút tải (chế độ một pipeline).
     if not mode.startswith("⚖") and "out_video" in st.session_state:
         st.markdown("### Video output")
         # Ưu tiên bản H.264 (browser play được); fallback về mp4v gốc
@@ -667,6 +700,7 @@ with tab_stats:
             st.session_state["stats_source_tag"] = _tag
             st.caption(f"Đang thống kê **{_sel}** — weights: `{_cr[_tag]['weights']}`")
 
+        # Đọc CSV sự kiện và tính thống kê; dùng độ dài video thật để lưu lượng xe/phút không bị phóng đại.
         df = pd.read_csv(st.session_state["events_csv"])
         if df.empty:
             st.warning("Không có event nào (0 xe qua line). Thử giảm confidence hoặc đổi vị trí line.")
@@ -824,6 +858,7 @@ with tab_eval:
             st.markdown("#### Hoặc điền tay bên dưới")
             st.caption("⚠ Nhập số xe **thật** bạn đếm được trong video (không phải số model dự đoán). "
                        "Nếu để mặc định = 0 sẽ không đánh giá đúng.")
+            # Số đếm dự đoán theo lớp từ CSV sự kiện, hiện cạnh ô nhập để người dùng đối chiếu.
             df = pd.read_csv(st.session_state["events_csv"])
             preds = df["class_name"].value_counts().to_dict() if not df.empty else {}
             gt_manual = {}
@@ -836,6 +871,7 @@ with tab_eval:
                 )
 
         with col_y:
+            # Ưu tiên tệp JSON nếu có; nếu không dùng số nhập tay (bỏ lớp = 0).
             if gt_file is not None:
                 gt_json = json.loads(gt_file.read())
                 gt_counts = gt_json.get("counts_by_class", {})
@@ -867,6 +903,7 @@ with tab_eval:
 # ---------- Tab: Ảnh hàng loạt (gán nhãn + so sánh 2 model) ----------
 @st.cache_resource(show_spinner=False)
 def _load_yolo(path: str):
+    """Nạp mô hình YOLO một lần và giữ trong cache của Streamlit (không nạp lại mỗi lần giao diện chạy lại)."""
     from ultralytics import YOLO
     return YOLO(path)
 
@@ -908,6 +945,7 @@ with tab_img:
     st.caption(f"Dùng conf = {conf}, IoU NMS = {iou}, imgsz = {imgsz} ở sidebar.")
 
     if st.button("Chạy gán nhãn", type="primary", disabled=not img_files, key="img_run"):
+        # Giải mã ảnh tải lên; tên trùng được thêm "_" phía trước để không ghi đè nhau.
         _images, _bad = {}, []
         for _f in img_files:
             _im = decode_image(_f.getvalue())
@@ -918,6 +956,7 @@ with tab_img:
             while _name in _images:  # trùng tên file
                 _name = "_" + _name
             _images[_name] = _im
+        # Chạy lần lượt Model A và (nếu chọn) Model B trên cùng tập ảnh.
         _runs, _wmap = {}, {"A": img_wa}
         if img_wb != _NONE:
             _wmap["B"] = img_wb
@@ -936,6 +975,7 @@ with tab_img:
     if _ib:
         if _ib["bad"]:
             st.warning("Không đọc được: " + ", ".join(_ib["bad"]))
+        # Bảng tổng hợp: số xe theo lớp của mỗi mô hình; bỏ cột toàn 0.
         _classes = ["motorcycle", "car", "bus", "truck", "bicycle"]
         _rows = []
         for _tag, _results in _ib["runs"].items():
@@ -949,6 +989,7 @@ with tab_img:
         _df_sum = _df_sum.loc[:, (_df_sum != 0).any(axis=0)]
         st.dataframe(_df_sum, width="stretch", hide_index=True)
 
+        # Bảng số xe từng ảnh; có cột chênh lệch B − A khi so sánh hai mô hình.
         _per = []
         for _i, _name in enumerate(_ib["images"]):
             _row = {"Ảnh": _name}
@@ -964,6 +1005,7 @@ with tab_img:
                            build_zip(_ib["images"], _ib["runs"]), file_name="gan_nhan_hang_loat.zip",
                            mime="application/zip", key="img_zip")
 
+        # Hiển thị ảnh đã vẽ hộp, 10 ảnh mỗi trang, mỗi mô hình một cột.
         _names = list(_ib["images"])
         _per_page = 10
         _pages = (len(_names) - 1) // _per_page + 1

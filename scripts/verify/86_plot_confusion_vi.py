@@ -9,18 +9,23 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+# LUU Y: scripts/evaluation/v5_scene_error_analysis.py thay hai duong dan JSON vao / PNG ra trong tep nay
+# bang text roi exec; giu nguyen hai chuoi duong dan khi sua.
 ROOT = Path(__file__).resolve().parents[2]
 E = json.loads((ROOT / "outputs/verify/error_analysis_r_clspw_v2.json").read_text())
 cm = E["confusion_matrix"]
+# Hang = lop du doan, cot = lop that, phan tu cuoi la nen (bo sot / bao thua).
 assert cm["rows_pred"] == ["motor", "car", "bus", "truck", "bg"] and cm["cols_gt"] == cm["rows_pred"]
 M = np.array(cm["matrix"])
 lab = ["Xe máy", "Ô tô", "Xe buýt", "Xe tải", "Nền"]
 
 fig, ax = plt.subplots(figsize=(7.65, 6.7), dpi=200, layout="constrained")
+# To mau theo log(1 + so) de o lon (xe may dung) khong lam mo cac o nho; chu van ghi so that.
 L = np.log1p(M)
 im = ax.imshow(L, cmap="Greys", vmin=0, vmax=L.max() * 1.15)
 for i in range(5):
     for j in range(5):
+        # Dau cham ngan cach hang nghin kieu Viet (1.234).
         ax.text(j, i, f"{M[i, j]:,}".replace(",", "."), ha="center", va="center", fontsize=12,
                 color="white" if L[i, j] > L.max() * 0.62 else "black")
 ax.set_xticks(range(5), lab, fontsize=12)

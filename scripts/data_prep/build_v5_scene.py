@@ -29,6 +29,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Nguon: bo V5+ cu (chia theo video) va 5.000 anh COCO da doi nhan; dich: cac bo moi.
 SRC = ROOT / "data/merged_v5plus"
 DST = ROOT / "data/merged_v5_scene"
 COCO_SRC = ROOT / "data/merged_v6split_coco"
@@ -36,16 +37,25 @@ DST_COCO = ROOT / "data/merged_v5_scene_coco2k"
 AER_SRC = ROOT / "data/vn_vehicles_aerial"
 AER_DST = ROOT / "data/vn_vehicles_aerial_all"
 NAMES = ["motorcycle", "car", "bus", "truck"]
+# So camera SOICT -> khung canh. Camera cung goc nhin (ngay / dem) dung chung mot khung canh.
 SCENE = {1: "S01", 2: "S01", 3: "S01", 4: "S04", 5: "S04", 6: "S06", 7: "S07", 8: "S07", 9: "S09", 10: "S10"}
+# Khung canh -> tap. Moi khung canh nam tron trong dung mot tap de khong ro ri.
 SPLIT_OF_SCENE = {"S01": "train", "S06": "train", "S07": "val", "S04": "test", "S09": "test", "S10": "test"}
+# Tien to ten tep cua hai nguon bi loai vi thieu nhan > 15%.
 DROP_PREFIX = ("cantho_", "vnv3_")
 
 
 def is_img(f):
+    """True neu ten tep la anh (.jpg / .jpeg / .png)."""
     return f.lower().endswith((".jpg", ".jpeg", ".png"))
 
 
 def source_of(f):
+    """Tu ten tep anh suy ra (nguon, khung canh).
+
+    Anh SOICT co dang soict24_cam_NN_* (ngay) hoac soictnight_cam_NN_* (dem) -> khung canh tra theo bang SCENE.
+    Anh v10_* khong thuoc khung canh camera co dinh -> ("v10", None). Nguon bi loai -> (ten nguon, None).
+    """
     m = re.match(r"(soict24|soictnight)_cam_(\d+)_", f)
     if m:
         return ("soict_day" if m.group(1) == "soict24" else "soict_night"), SCENE[int(m.group(2))]
@@ -57,6 +67,10 @@ def source_of(f):
 
 
 def link_split(dst, items):
+    """Tao thu muc images/ + labels/ cho moi tap: anh la symlink (khong ton o dia), nhan duoc chep.
+
+    Tra thong ke moi tap: so anh, so hop, so hop theo lop, so anh theo nhom (nguon:khung canh).
+    """
     stats = {}
     for sp, lst in items.items():
         (dst / "images" / sp).mkdir(parents=True)
@@ -76,6 +90,7 @@ def link_split(dst, items):
 
 
 def write_yaml(name, path, note, test="images/test"):
+    """Ghi tep data/<name> cho Ultralytics (duong dan goc, train / val / test, 4 lop)."""
     (ROOT / "data" / name).write_text(
         f"# {note}\n# sinh boi scripts/data_prep/build_v5_scene.py\n"
         f"path: {path}\ntrain: images/train\nval:   images/val\ntest:  {test}\n\nnc: 4\n"
@@ -83,6 +98,8 @@ def write_yaml(name, path, note, test="images/test"):
 
 
 def main():
+    """Dung V5_scene, ban tron COCO 2k va VN Aerial gop, roi ghi manifest.json."""
+    # Doc lai moi anh cua V5+ (ca ba tap cu), gan tap moi theo khung canh.
     items = {"train": [], "val": [], "test": []}
     dropped = collections.Counter()
     for sp in ("train", "val", "test"):
@@ -103,6 +120,7 @@ def main():
         assert not (scenes[a] & scenes[b]), (a, b, scenes[a] & scenes[b])
         assert not ({p.name for p, *_ in items[a]} & {p.name for p, *_ in items[b]}), (a, b)
 
+    # Xoa ban cu truoc khi dung lai (chi xoa symlink va nhan chep, khong dong toi anh goc).
     for d in (DST, DST_COCO, AER_DST):
         if d.exists():
             shutil.rmtree(d)
@@ -118,6 +136,7 @@ def main():
         assert len(coco) == 5000, len(coco)
     pick, stats_c = [], {"train": {"images": 0, "boxes_per_class": {}}}
     if coco:
+        # Chon ngau nhien 2.000 / 5.000 anh COCO voi hat giong co dinh 42.
         pick = sorted(random.Random(42).sample(coco, 2000))
         items_c = {sp: list(lst) for sp, lst in items.items()}
         items_c["train"] += [(COCO_SRC / "images/train" / f, COCO_SRC / "labels/train" / (f[:-4] + ".txt"), "coco")
@@ -132,6 +151,7 @@ def main():
     stats_a = link_split(AER_DST, aer)
     write_yaml("data_vn_aerial_all.yaml", AER_DST, "VN Aerial gop 635 anh, CHI dung split test (train/val chi la cho trong)")
 
+    # Manifest: quy tac chia, khung canh moi tap, so anh bi loai, thong ke cac bo (ban sao o data/manifests/).
     man = {"rule": "chia theo khung canh camera; bo nguon thieu nhan > 15% (Can Tho, VNv3)",
            "scene_to_split": SPLIT_OF_SCENE, "scenes": {k: sorted(v) for k, v in scenes.items()},
            "dropped_images": dict(dropped), "v5_scene": stats,

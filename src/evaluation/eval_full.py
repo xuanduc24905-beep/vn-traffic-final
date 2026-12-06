@@ -31,6 +31,7 @@ from src.pipeline.run import run_pipeline
 from src.evaluation.metrics import report as eval_report
 
 
+# Mô hình và video mặc định của giai đoạn đầu dự án; truyền --models để dùng trọng số hiện tại.
 DEFAULT_MODELS = [
     "weights/trained/v1_baseline.pt",
     "weights/v3_vn_best.pt",
@@ -41,6 +42,7 @@ DEFAULT_VIDEO_GT = [
      "data/test_videos/ground_truth/demo_traffic.json"),
 ]
 
+# Vạch đếm ngang giữa khung hình, khớp cấu hình demo_traffic trong configs/counting_zones.json.
 DEFAULT_LINE = Line(name="mid", p1=(100, 474), p2=(1664, 474),
                     count_direction="both")
 
@@ -51,6 +53,7 @@ def tang_a_mAP(weights: str, data_yaml: str, imgsz: int = 640) -> dict:
     import yaml
     with open(data_yaml) as f:
         cfg = yaml.safe_load(f)
+    # Mô hình COCO 80 lớp không chấm được trên dữ liệu 4 lớp: bỏ qua thay vì cho số sai.
     if len(model.names) != cfg["nc"]:
         return {"skipped": f"Schema mismatch: model {len(model.names)} class vs data {cfg['nc']} class"}
     m = model.val(data=data_yaml, split="test", imgsz=imgsz,
@@ -72,6 +75,7 @@ def tang_b_counting(weights: str, video: str, gt_json: str,
                     conf: float = 0.3, imgsz: int = 416, half: bool = True) -> dict:
     """Tầng B — counting accuracy vs GT thủ công."""
     gt = json.load(open(gt_json))
+    # Bỏ các lớp có số đếm thật = 0.
     gt_counts = {k: v for k, v in gt["counts_by_class"].items() if v > 0}
 
     t0 = time.time()
@@ -83,6 +87,7 @@ def tang_b_counting(weights: str, video: str, gt_json: str,
     )
     dt = time.time() - t0
 
+    # Cộng số đếm của mọi vạch và mọi hướng theo tên lớp.
     per_class = {}
     for _, dirs in totals.items():
         for _, cls in dirs.items():
@@ -96,6 +101,7 @@ def tang_b_counting(weights: str, video: str, gt_json: str,
 
 
 def main():
+    """CLI: chạy tầng A (tuỳ chọn) và tầng B cho từng mô hình, in tóm tắt và lưu JSON."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     ap.add_argument("--data", default="data/data.yaml")

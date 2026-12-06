@@ -67,6 +67,7 @@ def download_one(record: dict, img_dir: Path) -> tuple[str, bool, str]:
     fname = record["file"]
     url = record["url"]
     out_path = img_dir / fname
+    # Ảnh đã tải ở lần chạy trước: không tải lại (chạy lại được khi bị ngắt).
     if out_path.exists() and out_path.stat().st_size > 0:
         md5 = hashlib.md5(out_path.read_bytes()).hexdigest()
         return (fname, True, md5)
@@ -90,6 +91,7 @@ def write_label(record: dict, lbl_dir: Path) -> int:
     for b in boxes:
         if not isinstance(b, (list, tuple)) or len(b) < 5:
             continue
+        # Định dạng hộp trong ndjson: [lớp, cx, cy, w, h] chuẩn hoá; bỏ lớp lạ và hộp ngoài [0, 1].
         src_cls, cx, cy, w, h = int(b[0]), float(b[1]), float(b[2]), float(b[3]), float(b[4])
         dst_cls = CLASS_REMAP.get(src_cls)
         if dst_cls is None:
@@ -103,6 +105,7 @@ def write_label(record: dict, lbl_dir: Path) -> int:
 
 
 def main():
+    """Đọc ndjson, tải song song ảnh val + test, bỏ ảnh trùng V5+ (MD5), ghi nhãn YOLO 4 lớp và tệp yaml."""
     assert NDJSON.exists(), f"Thiếu {NDJSON}"
 
     # Setup dirs
@@ -117,6 +120,7 @@ def main():
             if not line.strip():
                 continue
             obj = json.loads(line)
+            # Mỗi dòng ndjson là một bản ghi; chỉ lấy bản ghi ảnh thuộc val / test.
             if obj.get("type") == "image" and obj.get("split") in SPLITS_TO_DOWNLOAD:
                 records.append(obj)
     print(f"[Scan] {len(records)} ảnh val+test cần tải")

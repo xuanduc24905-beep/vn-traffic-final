@@ -5,6 +5,7 @@ from ultralytics import YOLO
 
 
 def load_model(weights: str, device: str = "0"):
+    """Nạp trọng số YOLO và chuyển sang thiết bị ("0" = GPU đầu tiên, "cpu")."""
     model = YOLO(weights)
     model.to(device)
     return model
@@ -17,6 +18,7 @@ def predict(model, source, conf: float = 0.25, iou: float = 0.5, imgsz: int = 64
 
 
 def main():
+    """CLI: chạy suy luận trên ảnh / thư mục / video, tuỳ chọn lưu ảnh đã vẽ hộp."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", required=True)
     ap.add_argument("--source", required=True, help="ảnh, thư mục, hoặc video")

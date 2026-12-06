@@ -1,15 +1,18 @@
 """Người 3 — Biểu đồ thống kê từ DataFrame counting."""
 import matplotlib.pyplot as plt
+# Font có đủ dấu tiếng Việt cho nhãn biểu đồ.
 import matplotlib
 matplotlib.rcParams["font.family"] = "DejaVu Sans"
 from pathlib import Path
 
 
 def _ensure_dir(p):
+    """Tạo thư mục cha của tệp p nếu chưa có."""
     Path(p).parent.mkdir(parents=True, exist_ok=True)
 
 
 def plot_counts_per_class(summary: dict, out_path: str):
+    """Cột: tổng số lượt theo loại xe (lấy từ summary["per_class"]), sắp giảm dần, có số trên đỉnh cột."""
     per_class = summary.get("per_class", {})
     if not per_class:
         return
@@ -51,6 +54,7 @@ def plot_counts_per_bucket(pivot_df, bucket_label: str, out_path: str,
 
 # Backwards-compat alias for per-minute
 def plot_counts_per_minute(pivot_df, out_path: str, kind: str = "line"):
+    """Biểu đồ số lượt theo phút (giữ tên hàm cũ cho tương thích)."""
     return plot_counts_per_bucket(pivot_df, "phút", out_path, kind=kind)
 
 
@@ -58,6 +62,7 @@ def plot_heatmap(pivot_df, out_path: str, bucket_label: str = "phút"):
     """Heatmap: bucket × class."""
     if pivot_df.empty:
         return
+    # Chiều cao hình tăng theo số bucket để nhãn trục y không đè nhau.
     fig, ax = plt.subplots(figsize=(8, max(3, len(pivot_df) * 0.35)))
     im = ax.imshow(pivot_df.values, aspect="auto", cmap="YlOrRd")
     ax.set_xticks(range(len(pivot_df.columns)))
@@ -68,6 +73,7 @@ def plot_heatmap(pivot_df, out_path: str, bucket_label: str = "phút"):
     ax.set_ylabel(f"Chỉ số {bucket_label}")
     ax.set_title(f"Heatmap lưu lượng: {bucket_label} × loại xe")
     # annot
+    # Chữ trắng trên ô đậm (> 50% giá trị lớn nhất), chữ đen trên ô nhạt.
     for i in range(len(pivot_df.index)):
         for j in range(len(pivot_df.columns)):
             v = int(pivot_df.values[i, j])

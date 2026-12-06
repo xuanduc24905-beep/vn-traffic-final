@@ -25,11 +25,13 @@ from src.tracking.track import track_stream
 from src.tracking.counter import Counter, load_lines
 
 
+# Màu (BGR) chữ số đếm theo hướng trên video chú thích.
 _DIR_COLOR = {"ltr": (0, 255, 255), "rtl": (255, 0, 255)}
 
 
 @dataclass(frozen=True)
 class VideoMetadata:
+    """Thông số video đọc bằng OpenCV: fps, kích thước khung hình, tổng số khung hình."""
     fps: float
     width: int
     height: int
@@ -37,6 +39,7 @@ class VideoMetadata:
 
     @property
     def duration_sec(self) -> float:
+        """Độ dài video (giây); 0 nếu OpenCV không đọc được số khung hình."""
         return self.total_frames / self.fps if self.total_frames > 0 else 0.0
 
 
@@ -53,6 +56,7 @@ def probe_video(video: str) -> VideoMetadata:
         total_frames = max(0, int(cap.get(cv2.CAP_PROP_FRAME_COUNT)))
     finally:
         cap.release()
+    # Một số video không ghi FPS (0 hoặc NaN): dùng 25 làm mặc định.
     if not math.isfinite(fps) or fps <= 0:
         fps = 25.0
     if width <= 0 or height <= 0:
@@ -62,6 +66,7 @@ def probe_video(video: str) -> VideoMetadata:
 
 
 def _class_name(class_names, class_id: int) -> str:
+    """Tên lớp từ class_id; trả lại chính id dạng chuỗi nếu không tra được."""
     if class_names is None:
         return str(class_id)
     try:
@@ -74,6 +79,8 @@ def _write_events_csv(events: list[dict], out_csv: str) -> None:
     """Atomically replace the destination so a failed write leaves no partial CSV."""
     destination = Path(out_csv)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    # Ghi ra tệp tạm cùng thư mục rồi os.replace (nguyên tử): nếu lỗi giữa chừng,
+    # tệp CSV cũ không bị ghi đè dở dang. utf-8-sig để Excel đọc đúng tiếng Việt.
     tmp_name = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -95,6 +102,10 @@ def _write_events_csv(events: list[dict], out_csv: str) -> None:
 
 
 def draw_overlay(frame, boxes_xyxy, ids, classes, lines, counter, class_names):
+    """Vẽ lên khung hình: hộp + nhãn "lớp#ID" của từng vết, các vạch đếm,
+    và bảng số đếm ở góc trái (tổng mỗi vạch, theo lớp, theo hướng). Trả lại khung hình đã vẽ.
+    """
+    # Hộp và nhãn của từng vết.
     for xyxy, tid, cls in zip(boxes_xyxy, ids, classes):
         if tid is None:
             continue
@@ -104,6 +115,7 @@ def draw_overlay(frame, boxes_xyxy, ids, classes, lines, counter, class_names):
         cv2.putText(frame, label, (x1, max(0, y1 - 6)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
+    # Vạch đếm (màu đỏ), kèm hướng nếu chỉ đếm một hướng.
     for line in lines:
         p1 = tuple(round(v) for v in line.p1)
         p2 = tuple(round(v) for v in line.p2)
@@ -113,6 +125,7 @@ def draw_overlay(frame, boxes_xyxy, ids, classes, lines, counter, class_names):
         cv2.putText(frame, tag, p1,
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
 
+    # Bảng số đếm ở góc trên bên trái.
     y = 30
     for ln_name, dirs in counter.counts.items():
         total = sum(sum(c.values()) for c in dirs.values())
@@ -165,11 +178,13 @@ def run_pipeline(video: str, weights: str, lines: list,
     max_box_frac: bỏ hộp có diện tích > tỉ lệ này của khung hình (hộp "khổng lồ"
         phủ toà nhà/mặt đường). None = tắt.
     """
+    # Kiểm tra video trước khi nạp mô hình (báo lỗi sớm nếu tệp hỏng).
     metadata = probe_video(video)
     fps = metadata.fps
     w, h = metadata.width, metadata.height
     total_frames = metadata.total_frames
 
+    # TTL trạng thái tối thiểu 300 khung hình và không nhỏ hơn khoảng mất vết cho phép.
     counter = Counter(
         lines=lines,
         anchor_mode=anchor_mode,
@@ -178,6 +193,7 @@ def run_pipeline(video: str, weights: str, lines: list,
         state_ttl_frames=max(300, max_track_gap),
     )
 
+    # Bộ ghi video chú thích (tuỳ chọn).
     writer = None
     if out_video:
         Path(out_video).parent.mkdir(parents=True, exist_ok=True)
@@ -201,17 +217,22 @@ def run_pipeline(video: str, weights: str, lines: list,
                 device=device, classes=classes,
                 agnostic_nms=agnostic_nms)):
 
+            # Lấy bảng tên lớp từ kết quả đầu tiên (dict id -> tên của mô hình).
             if class_names is None:
                 class_names = res.names
+            # Chỉ sao chép ảnh khi cần ghi video, tiết kiệm thời gian.
 
             frame = res.orig_img.copy() if writer is not None else None
             boxes = res.boxes.xyxy.cpu().numpy()
             detected_classes = res.boxes.cls.cpu().numpy()
             confidences = res.boxes.conf.cpu().numpy()
+            # Tracker chưa gán ID cho khung hình này: mọi hộp coi như chưa có vết.
             if res.boxes.id is None:
                 ids = [None] * len(boxes)
             else:
                 ids = res.boxes.id.cpu().numpy()
+            # Lọc hộp "khổng lồ" (chiếm quá max_box_frac diện tích khung hình) — thường là báo nhầm
+            # mặt đường / toà nhà; các mảng phải lọc cùng một mặt nạ để giữ đúng thứ tự.
             if max_box_frac is not None and len(boxes):
                 area = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
                 keep = area <= max_box_frac * (w * h)
@@ -219,6 +240,7 @@ def run_pipeline(video: str, weights: str, lines: list,
                 confidences = confidences[keep]
                 ids = [i for i, k in zip(ids, keep) if k]
 
+            # Cập nhật bộ đếm và đổi sự kiện sang dạng một dòng CSV.
             frame_events = counter.update(
                 frame_idx, boxes, ids, detected_classes, confidences)
             for event in frame_events:
@@ -238,6 +260,7 @@ def run_pipeline(video: str, weights: str, lines: list,
                                      lines, counter, class_names)
                 writer.write(frame)
 
+            # Báo tiến độ cho giao diện (Streamlit progress bar).
             if progress_cb is not None:
                 progress_cb(frame_idx + 1, total_frames)
     finally:
@@ -251,6 +274,7 @@ def run_pipeline(video: str, weights: str, lines: list,
 
 
 def main():
+    """CLI: đọc vạch đếm từ tệp cấu hình, chạy run_pipeline, in tổng số đếm."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", required=True)
     ap.add_argument("--weights", required=True)

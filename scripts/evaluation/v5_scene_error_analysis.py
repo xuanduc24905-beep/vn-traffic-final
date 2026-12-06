@@ -9,9 +9,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+# Mac dinh cham mo hinh duoc chon (WiSE-FT alpha 0,7); truyen duong dan khac o tham so dau de cham mo hinh khac.
 ck = sys.argv[1] if len(sys.argv) > 1 else "weights/wise_v5sc/v5sc_baseline_a0.7.pt"
 out = "outputs/v5_scene_eval/error_analysis_selected.json"
 src = (ROOT / "scripts/verify/31_error_analysis.py").read_text(encoding="utf-8")
+# Doc 31_error_analysis.py duoi dang text, thay duong dan / tap test / tep ra / cach gan ngay-dem, roi exec.
+# assert dam bao moi chuoi can thay van ton tai (bao loi ngay neu tep goc bi doi).
 for a, b in [('ROOT / "runs/detect/r_clspw_v2/weights/best.pt"', f'ROOT / "{ck}"'),
              ('"data/merged_v5plus/images/test"', '"data/merged_v5_scene/images/test"'),
              ('"data/merged_v5plus/labels/test"', '"data/merged_v5_scene/labels/test"'),
@@ -26,6 +29,7 @@ for a, b in [('ROOT / "runs/detect/r_clspw_v2/weights/best.pt"', f'ROOT / "{ck}"
     src = src.replace(a, b)
 exec(compile(src, "31_error_analysis(v5_scene)", "exec"), {"__name__": "__main__", "__file__": str(ROOT / "scripts/verify/31_error_analysis.py")})
 
+# Ve lai ma tran nham lan tieng Viet tu JSON vua ghi, cung cach thay chuoi.
 fig = (ROOT / "scripts/verify/86_plot_confusion_vi.py").read_text(encoding="utf-8")
 for a, b in [('"outputs/verify/error_analysis_r_clspw_v2.json"', f'"{out}"'),
              ('"outputs/verify/fig_confusion_vi.png"', '"outputs/v5_scene_eval/fig_confusion_vi.png"')]:

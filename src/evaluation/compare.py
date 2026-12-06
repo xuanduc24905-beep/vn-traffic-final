@@ -30,6 +30,7 @@ def load_pred_from_events(csv_path: str) -> dict[str, int]:
 
 
 def main():
+    """CLI: đọc số đếm dự đoán (CSV sự kiện hoặc CSV tổng) và số đếm thật (JSON), in bảng so sánh và lưu báo cáo."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--pred", required=True, help="CSV output từ pipeline")
     ap.add_argument("--gt", required=True, help="JSON ground truth")
@@ -38,6 +39,7 @@ def main():
     ap.add_argument("--out", default="results/tables/eval_report.json")
     args = ap.parse_args()
 
+    # Hai định dạng đầu vào: events = mỗi dòng một lượt qua vạch; summary = đã cộng sẵn theo lớp.
     if args.pred_format == "events":
         pred_counts = load_pred_from_events(args.pred)
     else:

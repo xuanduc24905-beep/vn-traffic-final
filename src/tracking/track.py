@@ -10,6 +10,7 @@ def resolve_device(device: str | int | None = None) -> str | int:
     """Resolve ``None`` to CUDA, MPS, or CPU in that order."""
     if device is not None:
         return device
+    # Import muộn để module nhẹ khi chỉ cần chuỗi thiết bị.
     import torch
     if torch.cuda.is_available():
         return 0
@@ -36,6 +37,7 @@ def track_stream(weights: str | YOLO, source: str,
 
     half=True bật FP16 inference (~1.3-1.5× nhanh hơn trên GPU Ada/Ampere).
     """
+    # Nhận sẵn đối tượng YOLO (tránh nạp lại trọng số) hoặc đường dẫn .pt.
     model = weights if isinstance(weights, YOLO) else YOLO(weights)
     kwargs = {
         "source": source,
@@ -44,6 +46,8 @@ def track_stream(weights: str | YOLO, source: str,
         "iou": iou,
         "imgsz": imgsz,
         "half": half,
+        # stream=True: trả generator, xử lý từng khung hình, không giữ cả video trong RAM.
+        # persist=True: giữ trạng thái tracker giữa các khung hình để ID không bị đặt lại.
         "stream": True,
         "persist": True,
         "verbose": False,
@@ -51,8 +55,10 @@ def track_stream(weights: str | YOLO, source: str,
     }
     selected_device = resolve_device(device)
     kwargs["device"] = selected_device
+    # CPU không hỗ trợ FP16.
     if str(selected_device).lower() == "cpu":
         kwargs["half"] = False
+    # Chỉ giữ một số lớp (ví dụ lớp phương tiện khi dùng mô hình COCO 80 lớp).
     if classes is not None:
         kwargs["classes"] = classes
     return model.track(
@@ -60,6 +66,7 @@ def track_stream(weights: str | YOLO, source: str,
     )
 
 
+# Chạy thử: in số vết và vài ID đầu của mỗi khung hình.
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()

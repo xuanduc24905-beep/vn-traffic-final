@@ -18,6 +18,7 @@ from ultralytics import YOLO
 
 
 def main():
+    """CLI: train YOLOv8 mới từ trọng số --pretrained, hoặc train tiếp (--resume) từ last.pt của lượt --name."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/data.yaml")
     ap.add_argument("--pretrained", default="weights/pretrained/yolov8n.pt")
@@ -61,6 +62,7 @@ def main():
         print(f"[] Best weight: {last_pt.parent / 'best.pt'}")
         return
 
+    # Train mới; hạt giống 42 cố định để chạy lại cho cùng kết quả.
     model = YOLO(args.pretrained)
     model.train(
         data=args.data,

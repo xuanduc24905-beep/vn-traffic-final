@@ -21,6 +21,7 @@ def _make_events():
 
 
 def test_events_to_df_adds_time_columns():
+    """events_to_df thêm cột time_min / time_hour; giây 65 thuộc phút 1."""
     df = events_to_df(_make_events())
     assert "time_min" in df.columns
     assert "time_hour" in df.columns
@@ -28,6 +29,7 @@ def test_events_to_df_adds_time_columns():
 
 
 def test_counts_per_bucket_minute():
+    """Gom theo phút: mỗi phút 2 car + 1 bus."""
     df = events_to_df(_make_events())
     pivot = counts_per_bucket(df, 60)
     # bucket 0 = 0-60s 2 car + 1 bus
@@ -39,6 +41,7 @@ def test_counts_per_bucket_minute():
 
 
 def test_counts_per_hour_single_bucket():
+    """Gom theo giờ: mọi sự kiện rơi vào giờ 0."""
     df = events_to_df(_make_events())
     pivot = counts_per_hour(df)
     # Tất cả trong 1 giờ đầu tiên
@@ -48,6 +51,7 @@ def test_counts_per_hour_single_bucket():
 
 
 def test_flow_rate_units():
+    """Không truyền độ dài video: lấy khoảng từ sự kiện đầu đến cuối; xe/giờ = xe/phút × 60."""
     df = events_to_df(_make_events())
     fr_min = flow_rate(df, "minute")
     fr_hour = flow_rate(df, "hour")
@@ -58,6 +62,7 @@ def test_flow_rate_units():
 
 
 def test_peak_period_finds_max():
+    """Cao điểm là bucket có nhiều lượt nhất."""
     df = events_to_df(_make_events())
     peak = peak_period(df, 60)
     # 2 bucket đều = 3 sẽ trả về bucket đầu tiên đạt max
@@ -65,6 +70,7 @@ def test_peak_period_finds_max():
 
 
 def test_peak_period_sparse_bucket_uses_label_not_position():
+    """Chỉ có sự kiện ở phút 5: trả bucket 5 (nhãn) chứ không phải vị trí hàng 0."""
     df = events_to_df([
         {"frame": 300, "time_sec": 305, "line": "L",
          "track_id": 1, "class_name": "car"},
@@ -75,6 +81,7 @@ def test_peak_period_sparse_bucket_uses_label_not_position():
 
 
 def test_cumulative_counts_monotonic():
+    """Đếm tích luỹ không giảm và kết thúc bằng tổng mỗi lớp."""
     df = events_to_df(_make_events())
     cum = cumulative_counts(df)
     # Cột 'car' cuối cùng phải là 4
@@ -86,6 +93,7 @@ def test_cumulative_counts_monotonic():
 
 
 def test_format_bucket_label():
+    """Nhãn bucket hiển thị đúng đơn vị giây / phút / giờ."""
     assert format_bucket_label(30) == "30 giây"
     assert format_bucket_label(60) == "1 phút"
     assert format_bucket_label(900) == "15 phút"
@@ -93,6 +101,7 @@ def test_format_bucket_label():
 
 
 def test_empty_df():
+    """Dữ liệu rỗng không gây lỗi ở các hàm thống kê."""
     empty = pd.DataFrame()
     assert counts_per_bucket(empty, 60).empty
     assert peak_period(empty, 60) == {}
@@ -100,6 +109,7 @@ def test_empty_df():
 
 
 def test_flow_rate_accepts_real_video_duration():
+    """Truyền độ dài video thật (120 s): 6 lượt / 2 phút = 3 xe/phút."""
     df = events_to_df(_make_events())
     result = flow_rate(df, "minute", duration_sec=120)
     assert result["duration_sec"] == 120
@@ -108,6 +118,7 @@ def test_flow_rate_accepts_real_video_duration():
 
 
 def test_invalid_bucket_and_flow_unit():
+    """bucket_sec <= 0 và đơn vị lưu lượng lạ báo ValueError."""
     df = events_to_df(_make_events())
     with pytest.raises(ValueError):
         counts_per_bucket(df, 0)

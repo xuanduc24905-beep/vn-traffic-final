@@ -21,6 +21,7 @@ def events_to_df(events) -> pd.DataFrame:
     df = pd.DataFrame(events) if not isinstance(events, pd.DataFrame) else events.copy()
     if df.empty:
         return df
+    # Thêm cột phút / giờ (số nguyên, tính từ đầu video) để gom nhóm nhanh.
     df["time_sec"] = df["time_sec"].astype(float)
     df["time_min"] = (df["time_sec"] // 60).astype(int)
     df["time_hour"] = (df["time_sec"] // 3600).astype(int)
@@ -31,6 +32,7 @@ def summarize(df: pd.DataFrame, duration_sec: float | None = None) -> dict:
     """Tóm tắt tổng thể + per-class + per-line + per-direction."""
     if duration_sec is not None and duration_sec < 0:
         raise ValueError("duration_sec must be >= 0 when provided")
+    # Không có sự kiện: trả cấu trúc rỗng cùng khoá để giao diện không phải kiểm tra riêng.
     if df.empty:
         return {"total": 0, "per_class": {}, "per_line": {},
                 "per_direction": {},
@@ -41,11 +43,14 @@ def summarize(df: pd.DataFrame, duration_sec: float | None = None) -> dict:
         "total": len(df),
         "per_class": df["class_name"].value_counts().to_dict(),
         "per_line": df["line"].value_counts().to_dict(),
+        # Bảng lồng {vạch: {lớp: số lượt}}.
         "per_class_per_line": (df.groupby(["line", "class_name"]).size()
                                .unstack(fill_value=0).to_dict("index")),
+        # Ưu tiên độ dài video thật; nếu không có thì lấy thời điểm sự kiện cuối.
         "duration_sec": (float(duration_sec) if duration_sec is not None
                          else float(df["time_sec"].max())),
     }
+    # Cột direction chỉ có ở CSV sinh từ phiên bản đếm theo hướng.
     if "direction" in df.columns:
         out["per_direction"] = df["direction"].value_counts().to_dict()
         out["per_class_per_direction"] = (
@@ -77,10 +82,12 @@ def counts_per_bucket(df: pd.DataFrame, bucket_sec: int,
     if df.empty:
         return pd.DataFrame()
     df = df.copy()
+    # Chỉ số bucket = phần nguyên của time_sec / bucket_sec.
     df["bucket"] = (df["time_sec"] // bucket_sec).astype(int)
     pivot = (df.groupby(["bucket", "class_name"]).size()
              .unstack(fill_value=0)
              .sort_index())
+    # Ép đủ cột theo thứ tự lớp cố định (lớp vắng = 0) để biểu đồ giữ màu nhất quán.
     if class_order:
         for c in class_order:
             if c not in pivot.columns:
@@ -90,10 +97,12 @@ def counts_per_bucket(df: pd.DataFrame, bucket_sec: int,
 
 
 def counts_per_minute(df: pd.DataFrame, class_order=None) -> pd.DataFrame:
+    """Số lượt theo từng phút (bucket 60 giây)."""
     return counts_per_bucket(df, 60, class_order)
 
 
 def counts_per_hour(df: pd.DataFrame, class_order=None) -> pd.DataFrame:
+    """Số lượt theo từng giờ (bucket 3.600 giây)."""
     return counts_per_bucket(df, 3600, class_order)
 
 
@@ -115,6 +124,7 @@ def flow_rate(df: pd.DataFrame, unit: str = "minute",
                 float(df["time_sec"].max() - df["time_sec"].min()))
     if duration <= 0:
         duration = 1.0
+    # Quy đổi: số lượt / thời lượng (giây) × 60 hoặc 3.600.
     factor = 60.0 if unit == "minute" else 3600.0
     scale = factor / duration
     per_class = df["class_name"].value_counts().to_dict()
@@ -134,6 +144,7 @@ def peak_period(df: pd.DataFrame, bucket_sec: int = 60) -> dict:
     if pivot.empty:
         return {}
     totals = pivot.sum(axis=1)
+    # Nhãn bucket (không phải vị trí hàng), đúng cả khi có bucket trống bị bỏ qua.
     peak_idx = int(totals.idxmax())
     return {
         "bucket_sec": bucket_sec,
@@ -150,12 +161,14 @@ def cumulative_counts(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return pd.DataFrame()
     df = df.sort_values("time_sec")
+    # Mỗi sự kiện thành một hàng one-hot theo lớp; cộng dồn theo thời gian ra đường tích luỹ.
     onehot = pd.get_dummies(df["class_name"])
     onehot.index = df["time_sec"].values
     return onehot.cumsum()
 
 
 def save_csv(df: pd.DataFrame, path: str):
+    """Ghi DataFrame ra CSV (tạo thư mục nếu chưa có), utf-8-sig để Excel đọc đúng tiếng Việt."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=True, encoding="utf-8-sig")
 

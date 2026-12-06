@@ -36,6 +36,7 @@ def box_iou(b1, b2):
 
 
 def yolo_to_xyxy(cx, cy, w, h, iw, ih):
+    """Hop YOLO chuan hoa (tam, rong, cao) -> mang xyxy pixel cho anh iw x ih."""
     x1 = (cx - w / 2) * iw
     y1 = (cy - h / 2) * ih
     x2 = (cx + w / 2) * iw
@@ -44,6 +45,7 @@ def yolo_to_xyxy(cx, cy, w, h, iw, ih):
 
 
 def size_bin(x1, y1, x2, y2):
+    """Nhom kich thuoc theo chuan COCO tu dien tich hop: small < 32², medium < 96², large."""
     a = max(0.0, (x2 - x1)) * max(0.0, (y2 - y1))
     if a < 32 * 32:
         return "small"
@@ -53,6 +55,12 @@ def size_bin(x1, y1, x2, y2):
 
 
 def main():
+    """Phan tich loi mo hinh tren tap test va ghi JSON + anh vi du loi.
+
+    LUU Y: scripts/evaluation/v5_scene_error_analysis.py doc tep nay duoi dang text va THAY CHUOI
+    (duong dan diem luu, thu muc anh / nhan, tep ket qua, cach gan ngay / dem, mo ta tap test) roi exec.
+    Khi sua tep nay phai giu nguyen cac chuoi do, neu khong script kia se bao loi assert.
+    """
     from ultralytics import YOLO
     import cv2
 
@@ -61,6 +69,7 @@ def main():
     test_lab_dir = ROOT / "data/merged_v5plus/labels/test"
 
     model = YOLO(str(ckpt))
+    # Bo dem TP / FP / FN theo lop, theo kich thuoc, theo ngay / dem.
     tp = defaultdict(int)
     fp = defaultdict(int)
     fn = defaultdict(int)
@@ -81,6 +90,7 @@ def main():
     examples = {"missed": [], "extra": [], "wrong_cls": []}
 
     # Run in batches via model.predict stream for speed
+    # Suy luan theo lo 32 anh, chon nhanh FP16, NMS IoU 0,7, conf 0,25.
     for batch_start in range(0, len(images), 32):
         batch_paths = images[batch_start:batch_start+32]
         # Day vs night (V5+ test = all day cam_09/cam_10, so all day)

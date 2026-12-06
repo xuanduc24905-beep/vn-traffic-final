@@ -20,11 +20,17 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "weights/wise_v5sc"
 TRAIN_IMGS = ROOT / "data/merged_v5_scene/images/train"
+# Chi tron cac layer 0..9 (backbone cua YOLOv8s); so anh dung de tinh lai BatchNorm.
 MIX_UPTO = 10
 BN_IMAGES = 256
 
 
 def recalibrate_bn(model, n_images, dev):
+    """Tinh lai thong ke BatchNorm cua cac layer da tron (0..MIX_UPTO-1) tren n_images anh train.
+
+    Sau khi noi suy trong so, mean / var cu cua BN khong con khop voi dac trung moi; chay xuoi (khong cap nhat
+    trong so) qua anh train de BN do lai thong ke. Cac layer khac giu nguyen BN.
+    """
     import cv2
     import numpy as np
     from ultralytics.data.augment import LetterBox
@@ -39,17 +45,20 @@ def recalibrate_bn(model, n_images, dev):
     model.eval()
     for m in bns:
         m.train()  # chi BN cua layer duoc tron cap nhat thong ke
+    # Letterbox 960x960 giong kich thuoc train; BGR -> RGB, HWC -> CHW.
     lb = LetterBox((960, 960), auto=False)
     with torch.no_grad():
         for i in range(0, len(ims), 16):
             x = np.stack([lb(image=cv2.imread(str(p)))[..., ::-1].transpose(2, 0, 1) for p in ims[i:i + 16]])
             model(torch.from_numpy(np.ascontiguousarray(x)).to(dev).float() / 255)
+    # Tra momentum ve mac dinh cua Ultralytics.
     for m in bns:
         m.momentum = 0.03
     model.eval().cpu()
 
 
 def main():
+    """Tao cac ban WiSE-FT cho moi mo hinh goc x moi alpha va cap nhat manifest.json."""
     from ultralytics import YOLO
     ap = argparse.ArgumentParser()
     ap.add_argument("--bases", nargs="*", default=["v5sc_baseline", "v5sc_cw"])
@@ -61,6 +70,7 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
+    # Trong so YOLOv8s COCO goc (diem xuat phat cua tinh chinh).
     coco = YOLO(str(ROOT / "yolov8s.pt")).model.float().state_dict()
     man_path = out / "manifest.json"
     man = json.loads(man_path.read_text()) if man_path.exists() else {}
@@ -71,10 +81,13 @@ def main():
             sd = m.model.float().state_dict()
             mixed = kept = 0
             for k, v in sd.items():
+                # Ten tensor dang model.<so layer>.<...>: lay so layer de biet co thuoc backbone khong.
+                # Giu nguyen neu ngoai backbone, khong co trong COCO, khac kich thuoc (dau 4 lop vs 80 lop) hoac khong phai so thuc.
                 idx = int(k.split(".")[1])
                 if idx >= MIX_UPTO or k not in coco or coco[k].shape != v.shape or not v.dtype.is_floating_point:
                     kept += 1
                     continue
+                # Noi suy tuyen tinh: alpha = 1 la ban tinh chinh, alpha = 0 la COCO.
                 sd[k] = alpha * v + (1 - alpha) * coco[k].to(v.dtype)
                 mixed += 1
             m.model.load_state_dict(sd)

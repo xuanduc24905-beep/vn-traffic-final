@@ -11,9 +11,15 @@ Chay:  python scripts/colab/build_frcnn_notebook.py   -> notebooks/colab_frcnn_v
 import json
 from pathlib import Path
 
+# LUU Y: build_frcnn_notebook_v5_scene_colab.py (scripts/colab/) va build_frcnn_notebook_v5_scene.py (scripts/training/)
+# doc tep nay duoi dang text, THAY CHUOI (duong dan, ten du lieu, so epoch, vai dong sua loi) roi exec de sinh
+# notebook V5_scene. Khi sua tep nay phai giu nguyen cac chuoi ma hai script do tim, neu khong chung bao loi assert.
+#
+# Moi bien md0, c1..c7 la noi dung NGUYEN VAN cua mot o notebook; sua ben trong chuoi = sua notebook sinh ra.
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "notebooks/colab_frcnn_v5plus.ipynb"
 
+# O markdown dau: muc dich va cach chay tren Colab.
 md0 = """# Train lại Faster R-CNN ResNet50-FPN trên V5+ (Colab)
 
 Mục đích: Faster R-CNN dùng **đúng tập huấn luyện V5+** như YOLOv8s (bản cũ train trên V6 có nhãn giả).
@@ -27,6 +33,7 @@ sau đó chạy lần lượt từ ô 2 đến hết. Nếu Colab ngắt giữa 
 **Kết quả** nằm ở `MyDrive/vn_traffic_frcnn/frcnn_v5plus/`: `best.pt`, `last.pt`, `train_log.csv`, `env.json`, `config.json`.
 Tải cả thư mục về máy, đặt vào `weights/trained/frcnn_v5plus/`, rồi chạy `python scripts/colab/verify_frcnn_v5plus.py`."""
 
+# O 1: cai dung phien ban torch / torchvision nhu may local roi tu khoi dong lai runtime.
 c1 = """# Ô 1 — Đồng nhất môi trường với máy local (vehicle_env): torch 2.7.1+cu118, torchvision 0.22.1+cu118
 import subprocess, sys, os
 need = {"torch": "2.7.1+cu118", "torchvision": "0.22.1+cu118"}
@@ -45,6 +52,7 @@ if not ok:
 else:
     print("Môi trường đã đúng:", torch.__version__, torchvision.__version__)"""
 
+# O 2: kiem tra phien ban + GPU; SMOKE = chay thu nho tren CPU, LOCAL = train tren may (khong Google Drive).
 c2 = """# Ô 2 — Kiểm tra phiên bản + GPU, ghi env.json
 import os, sys, json, platform
 import torch, torchvision, numpy, cv2, torchmetrics
@@ -60,6 +68,7 @@ ENV = {"python": platform.python_version(), "torch": torch.__version__, "torchvi
        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"}
 print(json.dumps(ENV, indent=1))"""
 
+# O 3: lay du lieu (Drive + kiem tra sha256 tren Colab, hoac thu muc local) va chon thu muc ket qua OUT_DIR.
 c3 = """# Ô 3 — Lấy dữ liệu từ Google Drive, kiểm tra sha256, giải nén vào /content
 import hashlib, tarfile, shutil
 from pathlib import Path
@@ -93,6 +102,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # env.json luôn là môi trường Colab; khi train tiếp trên máy thì ghi env_local.json
 (OUT_DIR / ("env_local.json" if LOCAL else "env.json")).write_text(json.dumps(ENV, indent=1))"""
 
+# O 4: cau hinh train (CFG) + hat giong; khi train tiep thi CFG phai trung config.json da ghi.
 c4 = """# Ô 4 — Cấu hình (giữ công thức của notebooks/ffrcnn.ipynb, chỉ đổi dữ liệu, số epoch, cách đánh giá)
 import time, csv, random
 import numpy as np
@@ -120,6 +130,7 @@ else:  # train tiếp: cấu hình phải trùng bản đã chạy trên Colab
     assert _old == CFG, ("config khác bản Colab", _old, CFG)
 print(CFG)"""
 
+# O 5: Dataset doc nhan YOLO -> hop xyxy pixel, nhan + 1 (0 la nen trong TorchVision); tang cuong khi train.
 c5 = """# Ô 5 — Dataset (giống notebook cũ: bỏ ảnh không có nhãn, nhãn YOLO c -> c+1)
 class YoloDet(Dataset):
     def __init__(self, img_dir, lbl_dir, train=False, limit=None):
@@ -185,6 +196,7 @@ dl_tr = DataLoader(ds_tr, CFG["batch"], shuffle=True, num_workers=nw, collate_fn
 dl_va = DataLoader(ds_va, CFG["batch"], shuffle=False, num_workers=nw, collate_fn=collate, pin_memory=True)
 print(f"Batches: train={len(dl_tr)} val={len(dl_va)}")"""
 
+# O 6: mo hinh COCO, thay dau phan lop 5 lop; SGD + warmup tuyen tinh + cosine; nap last.pt neu co de train tiep.
 c6 = """# Ô 6 — Mô hình + optimizer + lịch học (giống notebook cũ)
 from torchvision.models.detection import fasterrcnn_resnet50_fpn
 from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
@@ -227,6 +239,8 @@ if last_pt.exists():
         f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} resume từ epoch {start + 1} trên {ENV['gpu']} "
                 f"(torch {ENV['torch']}, python {ENV['python']})\n")"""
 
+# O 7: vong train (AMP, tich luy gradient, cat gradient), danh gia mAP toan tap val moi epoch,
+# luu best.pt (theo val mAP50), last.pt (du trang thai de resume) va train_log.csv.
 c7 = """# Ô 7 — Train + đánh giá toàn bộ tập xác thực mỗi epoch
 @torch.no_grad()
 def eval_map(loader):
@@ -277,6 +291,7 @@ for ep in range(start, CFG["epochs"]):
           f"train {t_train / 60:.1f} phút, eval {t_eval / 60:.1f} phút")
 print("Xong. best val mAP50 =", round(best_map, 4), "| file ở", OUT_DIR)"""
 
+# Ghep cac o thanh tep .ipynb (nbformat 4).
 cells = [("markdown", md0), ("code", c1), ("code", c2), ("code", c3), ("code", c4), ("code", c5), ("code", c6),
          ("code", c7)]
 nb = {"nbformat": 4, "nbformat_minor": 5,

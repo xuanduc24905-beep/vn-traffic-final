@@ -32,6 +32,7 @@ def load_gt(label_path: Path, img_w: int, img_h: int):
                 continue
             c = int(float(parts[0]))
             xc, yc, w, h = (float(v) for v in parts[1:5])
+            # YOLO (tâm, rộng, cao chuẩn hoá) -> xyxy pixel.
             boxes.append([(xc - w / 2) * img_w, (yc - h / 2) * img_h,
                           (xc + w / 2) * img_w, (yc + h / 2) * img_h])
             cls.append(c)
@@ -42,6 +43,7 @@ def iou_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """IoU từng cặp giữa a [N,4] và b [M,4] (xyxy)."""
     if len(a) == 0 or len(b) == 0:
         return np.zeros((len(a), len(b)))
+    # Toạ độ vùng giao của mọi cặp (broadcast N×M).
     x1 = np.maximum(a[:, None, 0], b[None, :, 0])
     y1 = np.maximum(a[:, None, 1], b[None, :, 1])
     x2 = np.minimum(a[:, None, 2], b[None, :, 2])
@@ -54,6 +56,7 @@ def iou_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 
 def size_bucket(area_px: float) -> str:
+    """Nhóm kích thước theo chuẩn COCO dựa trên diện tích hộp (pixel²): small / medium / large."""
     if area_px < 32 ** 2:
         return "small"
     if area_px < 96 ** 2:
@@ -69,6 +72,7 @@ def match_image(gt_cls, gt_xyxy, pred_cls, pred_xyxy, pred_conf,
       gt_rows: list dict {gt_cls, size, status in {tp, confused, fn}, pred_cls}
       fp_rows: list dict {pred_cls, conf}
     """
+    # Lọc theo ngưỡng conf rồi sắp dự đoán theo conf giảm dần (ghép tham lam như COCO).
     keep = pred_conf >= conf_thr
     p_cls, p_box, p_conf = pred_cls[keep], pred_xyxy[keep], pred_conf[keep]
     order = np.argsort(-p_conf)
@@ -80,6 +84,7 @@ def match_image(gt_cls, gt_xyxy, pred_cls, pred_xyxy, pred_conf,
     fp_rows = []
 
     for i in range(len(p_cls)):
+        # Nhãn thật chưa ghép có IoU đủ lớn với dự đoán i; chọn cái IoU cao nhất.
         cand = np.where(~gt_taken & (ious[i] >= iou_thr))[0] if len(gt_cls) else []
         if len(cand) == 0:
             fp_rows.append({"pred_cls": int(p_cls[i]), "conf": float(p_conf[i])})
@@ -120,6 +125,7 @@ def collect_predictions(model, images_dir: Path, labels_dir: Path,
         import random
         paths = sorted(random.Random(0).sample(paths, max_images))
     records = []
+    # Một lần suy luận với conf thấp; các ngưỡng cao hơn lọc lại trên kết quả này, không cần chạy lại mô hình.
     stream = model.predict([str(p) for p in paths], conf=conf_floor, iou=iou_nms,
                            imgsz=imgsz, device=device, batch=batch,
                            stream=True, verbose=False)
@@ -166,8 +172,10 @@ def confusion(df_gt: pd.DataFrame, df_fp: pd.DataFrame, n_classes: int) -> np.nd
     """Ma trận (n+1)x(n+1): hàng = GT (cuối là background), cột = dự đoán
     (cuối là background/bỏ sót). [gt, n] = FN, [n, pred] = FP."""
     m = np.zeros((n_classes + 1, n_classes + 1), dtype=int)
+    # Mỗi nhãn thật: cột = lớp dự đoán, hoặc cột background nếu bị bỏ sót.
     for g, p in zip(df_gt["gt_cls"], df_gt["pred_cls"]):
         m[g, p if p >= 0 else n_classes] += 1
+    # Mỗi dự đoán thừa: hàng background.
     for p in df_fp["pred_cls"]:
         m[n_classes, p] += 1
     return m
@@ -180,11 +188,13 @@ def sweep_conf(records, thresholds, iou_thr: float = 0.5) -> pd.DataFrame:
         g, f = evaluate_records(records, t, iou_thr)
         tp = int((g["status"] == "tp").sum())
         n_gt = len(g)
+        # Dự đoán = dự đoán đã ghép (đúng hoặc nhầm lớp) + dự đoán thừa.
         n_pred = int((g["status"] != "fn").sum()) + len(f)
         prec = tp / n_pred if n_pred else 0.0
         rec = tp / n_gt if n_gt else 0.0
         f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
         rows.append({"conf": float(t), "precision": prec, "recall": rec,
+                     # Nhầm lớp tính vào cả FP (dự đoán sai) lẫn không phải TP.
                      "f1": f1, "tp": tp, "fp": len(f) + int((g["status"] == "confused").sum()),
                      "fn": int((g["status"] == "fn").sum())})
     return pd.DataFrame(rows)

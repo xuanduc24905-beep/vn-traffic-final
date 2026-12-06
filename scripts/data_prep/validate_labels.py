@@ -77,6 +77,7 @@ def check_label_file(lbl_path: Path, nc: int) -> list[str]:
         # 5. Bbox not crossing image border
         left, right = cx - w / 2, cx + w / 2
         top, bottom = cy - h / 2, cy + h / 2
+        # Cho sai số làm tròn 0,001.
         if left < -0.001 or right > 1.001 or top < -0.001 or bottom > 1.001:
             issues.append(
                 f"line{line_idx}: bbox_exceeds_border "
@@ -185,6 +186,7 @@ def print_summary(results: dict, nc: int) -> bool:
 
 
 def main() -> int:
+    """CLI: kiểm tra cả ba tập, in báo cáo, lưu JSON; trả mã thoát 1 khi có lỗi và có --fail-on-issues."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", type=Path, required=True,
                     help="Dataset root (chứa images/ và labels/)")

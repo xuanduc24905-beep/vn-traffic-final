@@ -4,6 +4,7 @@ from ultralytics import YOLO
 
 
 def main():
+    """CLI: chấm mAP50, mAP50-95 tổng và AP50-95 từng lớp bằng Ultralytics val() trên tập --split."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--weights", required=True)
     ap.add_argument("--data", default="data/data.yaml")

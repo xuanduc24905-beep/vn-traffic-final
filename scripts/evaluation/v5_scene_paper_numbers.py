@@ -16,9 +16,11 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 E = ROOT / "outputs/v5_scene_eval"
+# Dung lai cac ham cham diem cua v5_scene_eval.py (gt_of, match, mAP, ...) de khong viet lai.
 spec = importlib.util.spec_from_file_location("ev", ROOT / "scripts/evaluation/v5_scene_eval.py")
 ev = importlib.util.module_from_spec(spec); spec.loader.exec_module(ev)
 
+# Doc cac tep ket qua da co.
 U = json.loads((E / "ultralytics.json").read_text())
 C = json.loads((E / "pycocotools.json").read_text())
 SEL = json.loads((E / "selection.json").read_text())
@@ -29,6 +31,7 @@ out = {"selected": SEL["selected"], "selection_ranking_val": SEL["ranking_val_mA
 
 
 def row(m):
+    """Moi chi so cua mo hinh m: mAP val (Ultralytics) va mAP / P / R / AP theo lop tren test, 3 tap con, aerial (pycocotools)."""
     g = lambda s, k: C.get(f"{s}/{m}", {}).get(k)
     r = {"val_mAP50_95": U.get(f"val/{m}", {}).get("mAP50_95"), "val_mAP50": U.get(f"val/{m}", {}).get("mAP50")}
     for s in ("test", "test_s09s10_ngay", "test_s04_ngay", "test_s04_dem", "aerial"):
@@ -42,6 +45,7 @@ out["models"] = {m: row(m) for m in models}
 # epoch thuc chay / tot nhat (fitness = mAP50-95 val) cua moi luot YOLO
 ep = {}
 for d in sorted((ROOT / "runs/detect").glob("v5sc_*")):
+    # Epoch tot nhat = epoch co mAP50-95 val cao nhat trong results.csv.
     rows = [{k.strip(): v for k, v in x.items()} for x in csv.DictReader(open(d / "results.csv"))]
     m = [float(x["metrics/mAP50-95(B)"]) for x in rows]
     ep[d.name] = {"epochs_run": len(m), "best_epoch": int(np.argmax(m)) + 1}
@@ -56,6 +60,7 @@ for f in (ROOT / "data/merged_v5_scene/labels/train").glob("*.txt"):
     for ln in f.read_text().splitlines():
         if ln.strip():
             cnt[NAMES[int(ln.split()[0])]] += 1
+# Trong so lop dang (1 / n_c)^0,5 chuan hoa cho trung binh = 1 (cls_pw = 0,5).
 raw = {n: (1 / c) ** 0.5 for n, c in cnt.items()}
 mu = st.mean(raw.values())
 out["train_box_counts"] = cnt
@@ -76,6 +81,7 @@ for g, ms in ctrl.items():
     cs[f"{g}_test_AP50_per_class"] = {n: st.mean(out["models"][m]["test"]["AP50_per_class"][n] for m in ms) for n in NAMES}
 cs["per_seed_test_diff_cw05_minus_cw0"] = [out["models"][f"v5sc_ctrl_cw05_s{s}"]["test"]["mAP50"]
                                          - out["models"][f"v5sc_ctrl_cw0_s{s}"]["test"]["mAP50"] for s in range(3)]
+# Bootstrap ghep cap cho doi chung: cung bo chi so anh cho moi mo hinh, lay trung binh 3 hat giong moi nhom.
 rng = np.random.default_rng(0)
 for sname in ("test", "aerial"):
     gt = ev.gt_of(sname); G = ev.gt_boxes(gt); n = len(gt["images"])
@@ -92,6 +98,7 @@ for sname in ("test", "aerial"):
                                 "ci95": list(np.percentile(m0 - bs["v5sc_baseline"], [2.5, 97.5]))}}
 out["clspw_control"] = cs
 out["bootstrap"] = BOOT
+# Phan tich loi cua mo hinh duoc chon (tu error_analysis_selected.json).
 out["error_analysis"] = {k: ERR[k] for k in ("per_class", "per_size", "per_daynight", "confusion_matrix")}
 (E / "paper_numbers.json").write_text(json.dumps(out, indent=1, ensure_ascii=False, default=float))
 print("selected", out["selected"]); print("epochs", {k: (v["epochs_run"], v["best_epoch"]) for k, v in ep.items()})

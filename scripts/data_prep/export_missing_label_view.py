@@ -27,13 +27,16 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "data" / "merged_v5fix"
 OUT = ROOT / "outputs" / "review_missing_labels"
 SOURCES = ("cantho", "soict24", "soictnight", "vnv3")
+# Ma lop COCO (car 2, motorcycle 3, bus 5, truck 7) -> 4 lop cua du an.
 COCO_TO_V5 = {3: 0, 2: 1, 5: 2, 7: 3}
 NAMES = ["motorcycle", "car", "bus", "truck"]
+# Mo hinh lon nhat (yolov8x) o anh 1.280 de bat ca xe nho; chi tin hop conf >= 0,40.
 WEIGHTS, IMGSZ, CONF = "yolov8x.pt", 1280, 0.40
 IOU_MATCH, IOA_INSIDE = 0.3, 0.6
 
 
 def iou_ioa(a, b):
+    """IoU va IoA (phan cua hop a nam trong hop b) giua moi cap a [N, 4], b [M, 4] (xyxy)."""
     if len(a) == 0 or len(b) == 0:
         return np.zeros((len(a), len(b))), np.zeros((len(a), len(b)))
     lt = np.maximum(a[:, None, :2], b[None, :, :2])
@@ -45,6 +48,7 @@ def iou_ioa(a, b):
 
 
 def main():
+    """Chay yolov8x tren anh train tung nguon, danh dau xe nghi thieu nhan, xuat anh xem, de xuat YOLO, summary.csv va README."""
     from ultralytics import YOLO
 
     if OUT.exists():
@@ -61,6 +65,7 @@ def main():
                 img = r.orig_img.copy()
                 h, w = img.shape[:2]
                 lp = SRC / "labels" / "train" / (p.stem + ".txt")
+                # Nhan YOLO -> xyxy pixel (anh khong co nhan thi mang rong).
                 g = np.loadtxt(lp, ndmin=2) if lp.exists() and lp.stat().st_size else np.zeros((0, 5))
                 gb = np.c_[(g[:, 1] - g[:, 3] / 2) * w, (g[:, 2] - g[:, 4] / 2) * h,
                            (g[:, 1] + g[:, 3] / 2) * w, (g[:, 2] + g[:, 4] / 2) * h].reshape(-1, 4)
@@ -68,6 +73,8 @@ def main():
                 dc = np.array([COCO_TO_V5[int(c)] for c in r.boxes.cls.cpu().numpy()], dtype=int)
                 ds = r.boxes.conf.cpu().numpy()
                 iou, ioa = iou_ioa(d, gb)
+                # "Thieu nhan" = khong trung (IoU < 0,3) voi moi hop goc va khong nam phan lon trong hop goc (IoA < 60%)
+                # (tranh dem xe may trong hop xe may + nguoi lai cua nhan goc).
                 miss = np.ones(len(d), bool) if len(gb) == 0 else (iou.max(1) < IOU_MATCH) & (ioa.max(1) < IOA_INSIDE)
                 per_src[src]["images"] += 1
                 per_src[src]["gt_boxes"] += len(g)
@@ -86,6 +93,7 @@ def main():
                     lines.append(f"{c} {(b[0] + b[2]) / 2 / w:.6f} {(b[1] + b[3]) / 2 / h:.6f} "
                                  f"{(b[2] - b[0]) / w:.6f} {(b[3] - b[1]) / h:.6f}")
                 n = int(miss.sum())
+                # Luu ten tam missKK_<ten> de sap xep; sau do danh so hang r0001... theo so xe thieu giam dan.
                 cv2.imwrite(str(OUT / src / f"miss{n:02d}_{p.name}"), img, [cv2.IMWRITE_JPEG_QUALITY, 90])
                 (OUT / src / "proposals" / f"{p.stem}.txt").write_text("\n".join(lines))
                 cls = Counter(NAMES[c] for c in dc[miss])
@@ -99,6 +107,7 @@ def main():
         wr = csv.writer(f)
         wr.writerow(["source", "image", "n_gt", "n_missing"] + [f"missing_{k}" for k in NAMES])
         wr.writerows(rows)
+    # README tom tat cach doc va so lieu theo nguon.
     lines = ["Xe yolov8x bat duoc ma nhan goc khong co (V5 train). CHI DE XEM — chua sua nhan nao.",
              f"Detector {WEIGHTS} imgsz={IMGSZ} conf>={CONF}; thieu = IoU<{IOU_MATCH} voi moi hop goc va "
              f"nam trong hop goc <{int(IOA_INSIDE * 100)}%.",

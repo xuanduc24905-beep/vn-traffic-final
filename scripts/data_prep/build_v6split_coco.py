@@ -36,6 +36,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
+# Du lieu goc COCO train2017 (nhan + anh), bo V6split goc va cac dich.
 ANN = ROOT / "data" / "raw_coco" / "annotations" / "instances_train2017.json"
 IMG_DIR = ROOT / "data" / "raw_coco" / "train2017"
 BASE = ROOT / "data" / "merged_v6split"
@@ -49,6 +50,7 @@ URL = "http://images.cocodataset.org/train2017/{:012d}.jpg"
 
 SEED = 0
 N_MOTO, N_CAR, N_BUS = 2500, 1700, 800
+# Ma lop COCO can dung -> ma 4 lop cua du an (0 motorcycle, 1 car, 2 bus, 3 truck).
 CAT = {"person": 1, "bicycle": 2, "car": 3, "motorcycle": 4, "bus": 6, "truck": 8}
 TO_V = {3: 1, 4: 0, 6: 2, 8: 3}  # car, motorcycle, bus, truck (truck chỉ dùng khi KEEP_BIG_TRUCKS)
 MASK_CATS = {8}  # truck
@@ -64,6 +66,9 @@ def rider_union(moto, persons):
     x1, y1, x2, y2, n = mx1, my1, mx2, my2, 0
     for px1, py1, pw, ph in persons:
         px2, py2 = px1 + pw, py1 + ph
+        # Ti le phan ngang cua nguoi nam trong be rong xe may.
+        # Nguoi lai: trung ngang >= 50%, dinh nguoi cao hon dinh xe, day nguoi nam trong chieu cao xe (+10%),
+        # va nguoi khong cao qua 3 lan xe (loai nguoi dung phia sau).
         ov = max(0.0, min(mx2, px2) - max(mx1, px1)) / max(pw, 1.0)
         if ov >= 0.5 and py1 < my1 and my1 <= py2 <= my2 + 0.1 * mh and ph < 3 * mh:
             x1, y1, x2 = min(x1, px1), min(y1, py1), max(x2, px2)
@@ -72,6 +77,7 @@ def rider_union(moto, persons):
 
 
 def link(src: Path, dst: Path):
+    """Hardlink src -> dst (khong ton them o dia); khac o dia / he thong tep thi chep."""
     try:
         os.link(src, dst)
     except OSError:
@@ -79,6 +85,7 @@ def link(src: Path, dst: Path):
 
 
 def main():
+    """Chon anh COCO, tai anh con thieu, doi nhan sang 4 lop, ghep vao ban sao V6split, ghi yaml, manifest va anh mau."""
     rng = random.Random(SEED)
     d = json.loads(ANN.read_text())
     info = {im["id"]: im for im in d["images"]}
@@ -87,6 +94,7 @@ def main():
         anns[a["image_id"]].append(a)
 
     def stats(i):
+        """Thong ke cua anh i: (so xe may, so xe may co nguoi lai, so o to, so o to nho, so xe buyt)."""
         A = anns[i]
         moto = [a for a in A if a["category_id"] == 4 and not a["iscrowd"]]
         cars = [a for a in A if a["category_id"] == 3 and not a["iscrowd"]]
@@ -96,13 +104,16 @@ def main():
         small_cars = sum(math.sqrt(a["bbox"][2] * a["bbox"][3]) < 32 for a in cars)
         return len(moto), riders, len(cars), small_cars, len(bus)
 
+    # Chi xet anh co it nhat mot o to / xe may / xe buyt; xao tron voi hat giong co dinh roi chon theo nhom.
     S = {i: stats(i) for i in anns if any(a["category_id"] in (3, 4, 6) for a in anns[i])}
     ids = list(S)
     rng.shuffle(ids)
+    # Uu tien anh co nguoi lai, nhieu nguoi lai truoc.
     moto = sorted([i for i in ids if S[i][0] >= 2], key=lambda i: (-(S[i][1] > 0), -S[i][1]))[:N_MOTO]
     # COCO chỉ có ~1.500 ảnh >= 2 xe máy → bù bằng ảnh có 1 xe máy CÓ người lái
     moto += [i for i in ids if S[i][0] == 1 and S[i][1] == 1][:N_MOTO - len(moto)]
     used = set(moto)
+    # O to: anh >= 4 o to chua chon o nhom khac, uu tien nhieu o to nho.
     car = sorted([i for i in ids if S[i][2] >= 4 and i not in used], key=lambda i: -S[i][3])[:N_CAR]
     used |= set(car)
     bus = [i for i in ids if S[i][4] >= 1 and i not in used][:N_BUS]
@@ -111,6 +122,7 @@ def main():
           "| ảnh xe máy có người lái:", sum(S[i][1] > 0 for i in moto), flush=True)
 
     IMG_DIR.mkdir(parents=True, exist_ok=True)
+    # Tai song song (16 tien trinh curl) cac anh chua co tren may.
     need = [i for v in sel.values() for i in v if not (IMG_DIR / f"{i:012d}.jpg").exists()]
     if need:
         lst = IMG_DIR.parent / "_urls.txt"
@@ -121,6 +133,7 @@ def main():
 
     if OUT.exists():
         shutil.rmtree(OUT)
+    # Chep nguyen V6split (anh hardlink, nhan chep) roi them anh COCO vao train.
     for sp in ("train", "val", "test", "test_vn_v10"):
         (OUT / "images" / sp).mkdir(parents=True)
         (OUT / "labels" / sp).mkdir(parents=True)
@@ -146,9 +159,11 @@ def main():
                 if c not in VEH:
                     continue
                 x, y, bw, bh = a["bbox"]
+                # Ban T1: xe tai lon, ngang >= doc thi giu lam nhan truck.
                 big_truck = (KEEP_BIG_TRUCKS and c == 8 and math.sqrt(bw * bh) >= BIG_TRUCK_MIN_SIDE and bw >= bh)
                 if big_truck:
                     st["kept_big_truck"] += 1
+                # Vung dong nguoi / xe (iscrowd) va xe tai COCO (lan xe ban tai) bi to xam, khong gan nhan.
                 if a["iscrowd"] or (c in MASK_CATS and not big_truck):
                     cv2.rectangle(img, (int(x), int(y)), (int(math.ceil(x + bw)), int(math.ceil(y + bh))), GRAY, -1)
                     st["masked_crowd" if a["iscrowd"] else "masked_truck"] += 1
@@ -158,6 +173,7 @@ def main():
                     st["moto_with_rider" if n else "moto_no_rider"] += 1
                 else:
                     x1, y1, x2, y2 = x, y, x + bw, y + bh
+                # Cat hop vao trong anh; bo hop qua nho (< 2 px).
                 x1, y1, x2, y2 = max(x1, 0), max(y1, 0), min(x2, w), min(y2, h)
                 if x2 - x1 < 2 or y2 - y1 < 2:
                     continue
@@ -199,6 +215,7 @@ def main():
     (REPORT / "manifest.json").write_text(json.dumps(man, indent=1, ensure_ascii=False))
     print("[4/5]", json.dumps({k: man[k] for k in ("counts", "train_boxes", "coco_pct_of_train")}), flush=True)
 
+    # Anh mau: 12 anh moi nhom, ve hop nhan moi, ghep luoi 3 x 4.
     col = [(0, 200, 0), (255, 140, 0), (0, 0, 255), (255, 0, 255)]
     for grp in kept:
         tiles = []

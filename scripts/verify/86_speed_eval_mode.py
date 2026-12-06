@@ -31,6 +31,7 @@ OUT = ROOT / "outputs/verify/speed_eval_mode_rerun.json"
 
 
 def yolo_val_speed(half: bool) -> dict:
+    """Thoi gian moi anh (ms) do model.val() cua Ultralytics tu do: tien xu ly + suy luan + NMS, kem mAP50 de doi chieu."""
     from ultralytics import YOLO
 
     m = YOLO(str(CW))
@@ -52,6 +53,7 @@ def letterbox_ms() -> float:
 
     lb = LetterBox(new_shape=(576, 960), auto=False, scaleup=False, center=True)
     imgs = [cv2.imread(str(p)) for p in sorted(TEST_DIR.glob("*.jpg"))]
+    # 20 anh dau de "lam nong", khong tinh.
     for im in imgs[:20]:
         lb(image=im)
     t0 = time.perf_counter()
@@ -61,6 +63,7 @@ def letterbox_ms() -> float:
 
 
 def frcnn_speed() -> dict:
+    """Do tre Faster R-CNN tung anh (ms): trung binh, trung vi, phan vi 95; anh doc san vao RAM, khong tinh doc dia."""
     import cv2
     import torch
     from torchvision.models.detection import fasterrcnn_resnet50_fpn
@@ -68,6 +71,7 @@ def frcnn_speed() -> dict:
     from torchvision.transforms import functional as F
 
     st = torch.load(FRCNN, map_location="cpu", weights_only=False)
+    # Diem luu co the la dict {"model": state_dict, "num_classes": ...} hoac state_dict tran.
     sd = st["model"] if isinstance(st, dict) and "model" in st else st
     nc = st.get("num_classes", 5) if isinstance(st, dict) else 5
     model = fasterrcnn_resnet50_fpn(weights=None, weights_backbone=None, num_classes=91,
@@ -81,6 +85,7 @@ def frcnn_speed() -> dict:
     imgs = [F.to_tensor(cv2.cvtColor(cv2.imread(str(p)), cv2.COLOR_BGR2RGB)) for p in paths]  # đọc trước, không tính
     lat = []
     with torch.inference_mode():
+        # Lam nong 20 anh; synchronize truoc / sau moi lan de do dung thoi gian GPU (CUDA chay bat dong bo).
         for t in imgs[:20]:
             model([t.to(dev)])
         torch.cuda.synchronize()
@@ -98,6 +103,7 @@ def frcnn_speed() -> dict:
 
 
 def main():
+    """Ghi lai tien trinh dang dung GPU (de biet co gi chay chong khong), do letterbox, YOLO FP32 / FP16, Faster R-CNN, roi luu JSON."""
     import torch
 
     res = {"gpu_processes_before": subprocess.run(

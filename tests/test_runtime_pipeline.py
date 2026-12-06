@@ -9,6 +9,7 @@ from src.tracking.counter import Line
 
 
 class _Tensor:
+    """Giả lập tensor của Ultralytics: chỉ cần .cpu().numpy()."""
     def __init__(self, values):
         self.values = np.asarray(values)
 
@@ -20,6 +21,7 @@ class _Tensor:
 
 
 class _Boxes:
+    """Giả lập result.boxes (xyxy, id, cls, conf); ids=None nghĩa là tracker chưa gán ID."""
     def __init__(self, xyxy, ids, classes, confidence):
         self.xyxy = _Tensor(xyxy)
         self.id = None if ids is None else _Tensor(ids)
@@ -28,6 +30,7 @@ class _Boxes:
 
 
 class _Result:
+    """Giả lập một kết quả theo vết của một khung hình 200×100."""
     names = {0: "car", 1: "truck"}
 
     def __init__(self, xyxy, ids, classes, confidence):
@@ -36,6 +39,10 @@ class _Result:
 
 
 def test_run_pipeline_writes_crossing_csv_atomically(tmp_path, monkeypatch):
+    """Thay probe_video và track_stream bằng dữ liệu giả (không cần GPU, video, trọng số):
+    xe đi từ trên xuống qua vạch y = 50 phải sinh đúng một sự kiện, CSV đúng nội dung
+    và không để lại tệp .tmp.
+    """
     results = [
         _Result([[95, 20, 105, 40]], [1], [0], [0.9]),
         _Result([[95, 40, 105, 60]], [1], [0], [0.8]),
@@ -62,5 +69,6 @@ def test_run_pipeline_writes_crossing_csv_atomically(tmp_path, monkeypatch):
 
 
 def test_probe_video_rejects_missing_source(tmp_path):
+    """Video không tồn tại phải báo lỗi rõ ràng trước khi nạp mô hình."""
     with pytest.raises(ValueError, match="Không mở được video"):
         pipeline.probe_video(str(tmp_path / "missing.mp4"))

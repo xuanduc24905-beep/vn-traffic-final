@@ -19,12 +19,14 @@ import pandas as pd
 
 def counting_accuracy(pred: int, gt: int) -> float:
     """1 - |pred - gt| / max(gt, 1). Kẹp về [0, 1]."""
+    # Không có xe thật: chỉ đúng tuyệt đối khi cũng không đếm xe nào.
     if gt == 0:
         return 1.0 if pred == 0 else 0.0
     return max(0.0, 1.0 - abs(pred - gt) / gt)
 
 
 def mae(preds: list[int], gts: list[int]) -> float:
+    """Sai số tuyệt đối trung bình giữa số đếm dự đoán và số đếm thật (cùng thứ tự lớp)."""
     if len(preds) != len(gts) or not preds:
         raise ValueError("preds and gts must have the same non-zero length")
     return sum(abs(p - g) for p, g in zip(preds, gts)) / len(preds)
@@ -69,6 +71,7 @@ def tracking_proxy_from_events(events_csv: str,
     for cls in sorted(set(gts) | set(unique_per_cls)):
         track_n = int(unique_per_cls.get(cls, 0))
         gt_n = int(gts.get(cls, 0))
+        # Lớp không có trong số đếm thật: đếm ra bất kỳ xe nào cũng là đếm thừa vô hạn.
         if gt_n == 0:
             ovr = 0.0 if track_n == 0 else float("inf")
             stab = 1.0 if track_n == 0 else 0.0
@@ -118,6 +121,7 @@ def tracking_proxy_from_events(events_csv: str,
 
 def report(preds: dict[str, int], gts: dict[str, int]) -> dict:
     """preds/gts: {'motorcycle': 120, 'car': 45, ...}"""
+    # Hợp các lớp của dự đoán và nhãn thật; lớp thiếu ở một bên coi là 0.
     classes = sorted(set(preds) | set(gts))
     if not classes:
         return {
