@@ -364,8 +364,7 @@ vn-traffic-final/
 │   ├── tracking/                   theo vết + đếm xe qua vạch
 │   ├── pipeline/                   ghép phát hiện → theo vết → đếm thành một hàm
 │   ├── stats/                      thống kê và vẽ biểu đồ lưu lượng
-│   ├── evaluation/                 chỉ số đếm xe, phân tích lỗi phát hiện
-│   └── detection/                  wrapper train / suy luận YOLO (bản đầu dự án)
+│   └── evaluation/                 chỉ số đếm xe (accuracy, MAE, MAPE)
 │
 ├── scripts/                        SCRIPT CHẠY MỘT LẦN (theo thứ tự quy trình)
 │   ├── setup_data.py               bước 0: tải + giải nén dữ liệu và trọng số
@@ -457,10 +456,6 @@ Các tệp này là bản sao `args.yaml` mà Ultralytics ghi ra; `v5_scene_trai
 | `stats/aggregator.py` | Chuyển CSV sự kiện thành DataFrame; tổng hợp theo lớp / vạch / hướng, theo phút / giờ / khoảng tùy chọn, lưu lượng xe/phút, giai đoạn cao điểm, đếm tích lũy. | `ui/streamlit_app.py`, `tests/test_aggregator.py` |
 | `stats/visualize.py` | Biểu đồ matplotlib: số xe theo lớp, theo khoảng thời gian, heatmap, tích lũy, so sánh vạch. | `ui/streamlit_app.py` |
 | `evaluation/metrics.py` | Chỉ số đếm xe: accuracy, MAE, MAPE; chỉ số **thay thế** cho theo vết (tỷ lệ đếm thừa, độ ổn định ID). Không phải IDF1/MOTA chuẩn. | `ui/streamlit_app.py`, `tests/test_metrics.py` |
-| `evaluation/det_analysis.py` | Phân tích lỗi phát hiện độc lập Ultralytics: ghép dự đoán–nhãn, recall theo kích thước COCO, ma trận nhầm lẫn, quét ngưỡng conf, ảnh tệ nhất. | notebook phân tích |
-| `evaluation/compare.py` | So số đếm của hệ thống với số đếm thủ công (JSON) cho một video. | dùng tay |
-| `evaluation/eval_full.py` | Đánh giá 2 tầng: (A) mAP trên tập test, (B) độ chính xác đếm trên video có nhãn đếm. | dùng tay |
-| `detection/train.py`, `infer.py`, `evaluate.py` | Wrapper train / suy luận / chấm mAP YOLO từ **giai đoạn đầu** dự án. Kết quả trong README **không** dùng các tệp này; train chính thức dùng `scripts/training/v5_scene_train.py`. | dùng tay |
 
 ### `scripts/` — script chạy theo quy trình
 
@@ -476,9 +471,7 @@ Các tệp này là bản sao `args.yaml` mà Ultralytics ghi ra; `v5_scene_trai
 |---|---|
 | `build_v5_scene.py` | Dựng bộ **V5_scene**: gán mỗi ảnh vào khung cảnh camera, chia train / val / test theo khung cảnh, loại hai nguồn thiếu nhãn > 15%, ghi `data_v5_scene.yaml`. |
 | `build_v6split_coco.py` | Chọn ảnh COCO train2017 có xe và đổi nhãn sang 4 lớp: gộp hộp xe máy với người lái, tô xám xe tải COCO (lẫn xe bán tải). Phiên bản gốc dùng 5.000 ảnh; bộ hiện tại dùng 2.000 ảnh trong `coco2k_files.txt`. |
-| `download_vn_aerial.py` | Tải VN Aerial (val + test, 635 ảnh) từ Ultralytics Platform, đổi mã lớp, kiểm tra trùng ảnh với tập train bằng MD5. |
 | `export_missing_label_view.py` | Dùng YOLOv8x (COCO) tìm xe mà nhãn gốc bỏ sót, xuất ảnh để xem và tệp đề xuất nhãn; là căn cứ ước tính tỷ lệ thiếu nhãn theo nguồn. Chỉ đọc, không sửa nhãn. |
-| `validate_labels.py` | Kiểm tra toàn vẹn nhãn YOLO trước khi train: đủ tệp nhãn, mã lớp hợp lệ, tọa độ trong [0, 1], hộp không suy biến / vượt biên, đúng 5 cột. |
 
 **`training/`**
 
@@ -623,7 +616,8 @@ Các lượt `v5sc_ctrl_*` chỉ giữ `args.yaml`, `results.csv`, `DONE` (lư�
 - Môi trường đã dùng: PyTorch 2.7.1, TorchVision 0.22.1, Ultralytics 8.4.126.
 - Video demo đếm xe không kèm theo. Đặt video của bạn vào `data/test_videos/raw/demo_traffic.mp4` nếu muốn chạy ô đếm
   trong notebook.
-- Ảnh VN Aerial không kèm theo; tải bằng `scripts/data_prep/download_vn_aerial.py` và xem điều khoản của trang nguồn.
+- Ảnh VN Aerial không kèm theo (không được phân phối lại); muốn chấm lại phần này cần tự tải bộ Vietnam Vehicles
+  (aerial) từ Ultralytics Platform theo điều khoản của trang nguồn.
   Kết quả đã chấm vẫn đọc được từ `outputs/v5_scene_eval/`.
 
 ## Giấy phép và nguồn

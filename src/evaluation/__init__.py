@@ -1,1 +1,1 @@
-"""Chỉ số đếm xe (accuracy, MAE, MAPE), chỉ số thay thế cho theo vết và phân tích lỗi phát hiện."""
+"""Chỉ số đếm xe (accuracy, MAE, MAPE) và chỉ số thay thế cho theo vết."""
